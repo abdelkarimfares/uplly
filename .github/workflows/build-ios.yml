@@ -1,0 +1,68 @@
+# Compile l'app iOS sur une machine macOS de GitHub et publie Allure.ipa (non signé)
+# dans l'onglet « Releases ». SideStore / AltStore la signent avec ton identifiant Apple.
+name: Build iOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Générer le projet iOS
+        run: npx expo prebuild --platform ios --no-install
+        env:
+          CI: 1
+
+      - name: Installer les pods
+        run: cd ios && pod install
+
+      - name: Compiler (sans signature)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/Allure.xcworkspace \
+            -scheme Allure \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+
+      - name: Créer Allure.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Allure.app Payload/
+          zip -qr Allure.ipa Payload
+          ls -lh Allure.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Allure-ipa
+          path: Allure.ipa
+
+      - name: Publier dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" Allure.ipa \
+            --title "Allure (build ${{ github.run_number }})" \
+            --notes "Télécharge Allure.ipa depuis ton iPhone, puis ouvre-le avec SideStore."

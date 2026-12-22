@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "Allure",
+    "slug": "allure",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.allure.running",
+      "infoPlist": {
+        "UIBackgroundModes": ["location", "audio"],
+        "NSLocationWhenInUseUsageDescription": "Allure utilise ta position pour mesurer distance et allure pendant la course.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Allure continue à mesurer ta course quand l'écran est verrouillé.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "plugins": [
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allure continue à mesurer ta course quand l'écran est verrouillé.",
+          "locationWhenInUsePermission": "Allure utilise ta position pour mesurer distance et allure pendant la course.",
+          "isIosBackgroundLocationEnabled": true
+        }
+      ]
+    ]
+  }
+}
