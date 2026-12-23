@@ -25,7 +25,10 @@ export default function Home({ sessions, programs, goals, planned, now = Date.no
   const band = <View style={{ height: 8, backgroundColor: T.band }} />;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ paddingBottom: 24 }}>
-      <Text style={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 4, fontSize: 15, color: T.mut }}>{longDate(now)}</Text>
+      <View style={{ paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: 14, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        <Text style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.6, color: T.accent }}>Uplly</Text>
+        <Text style={{ fontSize: 15, color: T.mut }}>{longDate(now)}</Text>
+      </View>
       <Calendar {...{ now, planned, sessions, programs, onStart, onOpenPlanned, onOpenSession, onPlan }} />
       {band}
       <Performance now={now} sessions={sessions} goals={goals} />

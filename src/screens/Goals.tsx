@@ -32,11 +32,11 @@ export default function Goals() {
 
   const exportData = async () => {
     try {
-      const f = new File(Paths.cache, `allure-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`);
+      const f = new File(Paths.cache, `uplly-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`);
       if (f.exists) f.delete();
       f.create();
       f.write(JSON.stringify({ programs, sessions, goals, settings }));
-      await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Sauvegarde Allure' });
+      await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Sauvegarde Uplly' });
     } catch (e) {
       Alert.alert('Export impossible', String(e));
     }

@@ -197,7 +197,7 @@ async function startGps() {
     timeInterval: 1000,
     pausesUpdatesAutomatically: false,
     showsBackgroundLocationIndicator: true,
-    foregroundService: { notificationTitle: 'Allure', notificationBody: 'Course en cours' },
+    foregroundService: { notificationTitle: 'Uplly', notificationBody: 'Course en cours' },
   });
 }
 

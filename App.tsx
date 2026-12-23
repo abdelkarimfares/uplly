@@ -33,7 +33,7 @@ function Main() {
   const go = async (p: Program | null) => {
     const perm = await requestPermissions();
     if (perm === 'denied') {
-      Alert.alert('Position refusée', 'Autorise la position pour Allure dans Réglages pour mesurer ta course.', [
+      Alert.alert('Position refusée', 'Autorise la position pour Uplly dans Réglages pour mesurer ta course.', [
         { text: 'Annuler', style: 'cancel' },
         { text: 'Ouvrir Réglages', onPress: () => Linking.openSettings() },
       ]);
@@ -49,7 +49,7 @@ function Main() {
     if (perm === 'foreground')
       Alert.alert(
         'Écran verrouillé',
-        'Pour suivre ta course téléphone verrouillé, choisis « Toujours » dans Réglages › Allure › Position. Sinon, garde l’app ouverte.',
+        'Pour suivre ta course téléphone verrouillé, choisis « Toujours » dans Réglages › Uplly › Position. Sinon, garde l’app ouverte.',
         [
           { text: 'Ouvrir Réglages', onPress: () => Linking.openSettings() },
           { text: 'Démarrer quand même', onPress: launch },

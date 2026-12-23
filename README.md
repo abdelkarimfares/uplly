@@ -1,6 +1,6 @@
-# Allure : ton app de course (iPhone)
+# Uplly : ton app de course (iPhone)
 
-Allure suit tes programmes d'entraînement au GPS, même téléphone verrouillé. Elle t'annonce les étapes et ton allure à la voix, puis garde l'historique avec des rapports détaillés et tes objectifs.
+Uplly suit tes programmes d'entraînement au GPS, même téléphone verrouillé. Elle t'annonce les étapes et ton allure à la voix, puis garde l'historique avec des rapports détaillés et tes objectifs.
 
 ## Ce que fait l'app
 
@@ -16,27 +16,27 @@ Il te faut un compte GitHub gratuit, un PC Windows (pour la première installati
 
 ### 1. Mettre le projet sur GitHub
 
-1. Crée un compte sur github.com, puis un nouveau dépôt (bouton **New**), par exemple `allure`.
+1. Crée un compte sur github.com, puis un nouveau dépôt (bouton **New**), par exemple `uplly`.
    - **Public** : compilations illimitées.
    - **Privé** : environ 10 compilations par mois gratuites (les minutes macOS comptent ×10).
-2. Dans le dépôt, clique sur **uploading an existing file** et glisse tout le contenu du dossier `allure`, y compris le dossier caché `.github`. Le plus simple est d'utiliser **GitHub Desktop** sur ton PC, qui envoie aussi les dossiers cachés.
+2. Dans le dépôt, clique sur **uploading an existing file** et glisse tout le contenu du dossier `uplly`, y compris le dossier caché `.github`. Le plus simple est d'utiliser **GitHub Desktop** sur ton PC, qui envoie aussi les dossiers cachés.
 3. Valide (**Commit**) sur la branche `main`.
 
 ### 2. Compiler l'app
 
 1. Onglet **Actions**, puis **Build iOS**, puis **Run workflow**. La compilation se lance aussi à chaque envoi sur `main`.
 2. Attends 15 à 25 min, jusqu'à la coche verte.
-3. Onglet **Releases** : télécharge **Allure.ipa** depuis ton iPhone. Il arrive dans l'app Fichiers.
+3. Onglet **Releases** : télécharge **Uplly.ipa** depuis ton iPhone. Il arrive dans l'app Fichiers.
 
 ### 3. Installer avec SideStore
 
 1. Installe SideStore en suivant le guide officiel : https://docs.sidestore.io. La première fois, il faut le PC et un câble.
-2. Dans SideStore, onglet **My Apps**, appuie sur **+** et choisis `Allure.ipa`.
+2. Dans SideStore, onglet **My Apps**, appuie sur **+** et choisis `Uplly.ipa`.
 3. Si iOS le demande : **Réglages › Général › VPN et gestion de l'appareil** pour faire confiance à ton identifiant, et **Réglages › Confidentialité › Mode développeur** pour l'activer.
 
 ### 4. Premier lancement
 
-- Au premier départ, autorise la position, puis choisis **Toujours** quand iOS le propose. C'est indispensable pour le suivi écran verrouillé. Tu peux aussi le régler dans **Réglages › Allure › Position › Toujours**, avec **Position exacte** activée.
+- Au premier départ, autorise la position, puis choisis **Toujours** quand iOS le propose. C'est indispensable pour le suivi écran verrouillé. Tu peux aussi le régler dans **Réglages › Uplly › Position › Toujours**, avec **Position exacte** activée.
 - Une flèche bleue dans la barre d'état indique que le GPS tourne.
 
 ### Tous les 7 jours
