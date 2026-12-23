@@ -1,19 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Program, totalDur, uid } from '../../src/model';
+import { Choices, Title } from '../components/Form';
 import MonthGrid from '../components/MonthGrid';
 import Profile from '../components/Profile';
+import { Act } from '../components/StepRow';
 import { Planned, addDays, byId, dayStart, hm, hour, relDay, sameDay } from '../lib';
 import { GUTTER, T } from '../theme';
 
 export type PlanProps = {
   programs: Program[];
   planned: Planned[];
+  selected?: string; // programme à choisir, par exemple celui qui vient d'être créé
   editing?: Planned; // séance à modifier, sinon création
   now?: number;
   bottom?: number; // marge du bas de l'écran
   onSave: (list: Planned[]) => void; // plusieurs séances si elle se répète
   onDelete: (p: Planned) => void;
+  onNewProgram: () => void;
   onClose: () => void;
 };
 
@@ -30,11 +34,13 @@ function freeDay(planned: Planned[], now: number) {
 }
 
 /** Planifier ou modifier une séance : programme, jour, heure, répétition */
-export default function Plan({ programs, planned, editing, now = Date.now(), bottom = 0, onSave, onDelete, onClose }: PlanProps) {
+export default function Plan({ programs, planned, selected, editing, now = Date.now(), bottom = 0, onSave, onDelete, onNewProgram, onClose }: PlanProps) {
   const [programId, setProgramId] = useState(editing?.programId ?? programs[0]?.id);
   const [day, setDay] = useState(() => (editing ? Math.max(dayStart(editing.at), dayStart(now)) : freeDay(planned, now)));
   const [min, setMin] = useState(editing ? minutes(editing.at) : TIMES[2]);
   const [weeks, setWeeks] = useState(1);
+
+  useEffect(() => { if (selected) setProgramId(selected); }, [selected]);
 
   const others = planned.filter((p) => p.id !== editing?.id);
   const when = at(day, min);
@@ -58,7 +64,7 @@ export default function Plan({ programs, planned, editing, now = Date.now(), bot
         <Text style={{ fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5, color: T.ink }}>{editing ? 'Modifier la séance' : 'Planifier une séance'}</Text>
 
         <Title>Programme</Title>
-        {programs.length ? null : <Text style={{ fontSize: 15, color: T.mut }}>Crée d’abord un programme dans l’onglet Programmes.</Text>}
+        {programs.length ? null : <Text style={{ fontSize: 15, color: T.mut }}>Crée d’abord un programme.</Text>}
         {programs.map((p) => {
           const on = p.id === programId;
           return (
@@ -80,6 +86,7 @@ export default function Plan({ programs, planned, editing, now = Date.now(), bot
             </Pressable>
           );
         })}
+        <View style={{ alignSelf: 'flex-start' }}><Act title="Créer un programme" color={T.accent} onPress={onNewProgram} /></View>
 
         <Title>Jour</Title>
         <MonthGrid now={now} value={day} planned={others.map((p) => p.at)} onChange={setDay} />
@@ -91,7 +98,8 @@ export default function Plan({ programs, planned, editing, now = Date.now(), bot
           <Text accessibilityLiveRegion="polite" style={{ fontSize: 44, lineHeight: 52, fontWeight: '800', letterSpacing: -1, color: T.ink, fontVariant: ['tabular-nums'] }}>{hour(when)}</Text>
           <Round label="15 minutes plus tard" sign="+" onPress={() => setMin((min + 15) % 1440)} />
         </View>
-        <Choices items={TIMES.map((t) => [t, hour(at(day, t))])} value={min} onChange={setMin} />
+        <View style={{ height: 10 }} />
+        <Choices items={TIMES.map((t) => [t, hour(at(day, t))] as [number, string])} value={min} onChange={setMin} />
 
         {editing ? (
           <Pressable accessibilityRole="button" onPress={() => onDelete(editing)} style={{ marginTop: 28, minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: T.accent, alignItems: 'center', justifyContent: 'center' }}>
@@ -123,25 +131,8 @@ export default function Plan({ programs, planned, editing, now = Date.now(), bot
   );
 }
 
-const Title = ({ children }: { children: string }) => <Text style={{ fontSize: 18, fontWeight: '800', color: T.ink, marginTop: 24, marginBottom: 10 }}>{children}</Text>;
-
 const Round = ({ sign, label, onPress }: { sign: string; label: string; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, backgroundColor: T.band, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
     <Text style={{ fontSize: 26, lineHeight: 30, fontWeight: '600', color: T.ink }}>{sign}</Text>
   </Pressable>
 );
-
-function Choices({ items, value, onChange }: { items: [number, string][]; value: number; onChange: (v: number) => void }) {
-  return (
-    <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-      {items.map(([v, l]) => {
-        const on = v === value;
-        return (
-          <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(v)} style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? T.ink : T.band }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: on ? '#fff' : T.ink }}>{l}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}

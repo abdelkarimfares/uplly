@@ -4,6 +4,7 @@ Les écrans redessinés, à côté de l'app actuelle. Rien ici n'est encore bran
 
 - `screens/Home.tsx` : accueil (calendrier vertical, résumé de la semaine, dernières séances)
 - `screens/Plan.tsx` : planifier, modifier ou supprimer une séance (programme, jour, heure, répétition)
+- `screens/ProgramEditor.tsx` : créer ou modifier un programme, étape par étape ou en texte (`lapText.ts` lit et écrit ce texte)
 - `components/` : les morceaux de l'écran et la barre du bas
 - `mapStyle.ts` : couleurs des cartes et du tracé
 - `theme.ts` : couleurs ; `lib.ts` : calculs ; `sample.ts` : données d'exemple
