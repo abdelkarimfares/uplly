@@ -1,8 +1,8 @@
 import React from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
-import { KINDS, Session, StepResult, fmtDate, fmtDur, fmtKm, fmtPace, stepPace, verdict } from '../model';
+import { KINDS, Session, StepResult, fmtDate, fmtDur, fmtKm, fmtPace, stepPace, verdict } from '../domain/model';
 import { deleteSession, useData } from '../store';
-import { Btn, C, Card, H1, H2, Mut, Stat, s, verdictColor, verdictText } from '../ui';
+import { Btn, C, Card, H1, H2, Mut, Stat, attempt, s, verdictColor, verdictText } from '../ui';
 import { avgPace, workPace } from './History';
 
 const delta = (a?: number, b?: number) => {
@@ -123,7 +123,7 @@ export default function Report({ session: x, onClose }: { session: Session; onCl
         onPress={() =>
           Alert.alert('Supprimer la séance ?', 'Elle sera retirée de l’historique. Impossible d’annuler.', [
             { text: 'Annuler', style: 'cancel' },
-            { text: 'Supprimer', style: 'destructive', onPress: () => { deleteSession(x.id); onClose(); } },
+            { text: 'Supprimer', style: 'destructive', onPress: () => attempt(deleteSession(x.id), onClose) },
           ])
         }
       />

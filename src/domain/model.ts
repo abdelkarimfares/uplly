@@ -55,7 +55,35 @@ export type Session = {
   dist: number; // m
   steps: StepResult[];
   kmSplits: number[]; // s par km
-  track: [number, number][]; // lat, lon (allégé)
+};
+
+export type LatLon = [number, number];
+
+// Séance avec sa trace GPS : volumineuse, donc chargée seulement pour l'export
+export type RecordedSession = Session & { track: LatLon[] };
+
+// Course en cours
+export type Run = {
+  sessionId: string;
+  programId?: string;
+  programName: string;
+  steps: FlatStep[];
+  startedAt: number;
+  pauseAcc: number;
+  pausedAt: number | null;
+  stepIdx: number; // = steps.length quand le programme est fini
+  stepStartSec: number;
+  stepStartDist: number;
+  dist: number;
+  last: { lat: number; lon: number; t: number } | null;
+  recent: { t: number; d: number }[]; // pour l'allure instantanée (non enregistré)
+  track: LatLon[];
+  results: StepResult[];
+  kmSplits: number[];
+  lastKmSec: number;
+  said10: boolean;
+  lastAlertSec: number;
+  accuracy: number | null; // non enregistré
 };
 
 export type Goals = {
@@ -65,6 +93,12 @@ export type Goals = {
 };
 
 export type Settings = { voice: boolean; paceAlerts: boolean };
+
+export const DEFAULT_GOALS: Goals = { weeklyKm: 20, weeklySessions: 3, thresholdPace: 345 };
+export const DEFAULT_SETTINGS: Settings = { voice: true, paceAlerts: true };
+
+// Contenu du fichier de sauvegarde exporté par l'utilisateur
+export type Backup = { programs: Program[]; sessions: RecordedSession[]; goals: Goals; settings: Settings };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Block, KINDS, Program, Step, fmtDur, paceRange, totalDur } from '../model';
+import { Block, KINDS, Program, Step, fmtDur, paceRange, totalDur } from '../domain/model';
 import { useData } from '../store';
 import { Btn, C, Card, H1, Mut, s } from '../ui';
 

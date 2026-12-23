@@ -2,9 +2,9 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Session, fmtDur, fmtKm, fmtPace, verdict } from '../model';
+import { Session, fmtDur, fmtKm, fmtPace, verdict } from '../domain/model';
 import { finish, getRun, pause, resume, skip, stepInfo, subscribe, tick } from '../tracker';
-import { Btn, verdictText } from '../ui';
+import { Btn, attempt, verdictText } from '../ui';
 
 export default function Run({ onDone }: { onDone: (s: Session | null) => void }) {
   const [, setN] = useState(0);
@@ -37,8 +37,8 @@ export default function Run({ onDone }: { onDone: (s: Session | null) => void })
   const end = () =>
     Alert.alert('Terminer la séance ?', undefined, [
       { text: 'Continuer', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => onDone(await finish(false)) },
-      { text: 'Enregistrer', onPress: async () => onDone(await finish(true)) },
+      { text: 'Supprimer', style: 'destructive', onPress: () => attempt(finish(false), onDone) },
+      { text: 'Enregistrer', onPress: () => attempt(finish(true), onDone) },
     ]);
 
   return (
