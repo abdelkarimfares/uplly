@@ -15,7 +15,8 @@ export const KINDS: Record<Kind, { label: string; color: string }> = {
 export type Step = {
   type: 'step';
   kind: Kind;
-  dur: number; // secondes
+  dur: number; // secondes (estimation si l'étape est en distance)
+  meters?: number; // si présent, l'étape se termine à cette distance et non au temps
   paceMin?: number; // s/km (le plus rapide)
   paceMax?: number; // s/km (le plus lent)
   note?: string; // ex. "Trot", "Allure libre"
@@ -114,6 +115,18 @@ export const DEFAULT_PROGRAMS: Program[] = [
   },
 ];
 
+// Allures habituelles (s/km), pour estimer la durée d'une étape en distance sans allure cible
+const USUAL: Record<Kind, number> = { wu: 435, ez: 430, run: 345, stride: 270, rec: 480, walk: 660, cd: 450 };
+export const usualPace = (x: Pick<Step, 'kind' | 'paceMin' | 'paceMax'>) => (x.paceMin ? (x.paceMin + (x.paceMax ?? x.paceMin)) / 2 : USUAL[x.kind]);
+/** À appeler après chaque changement : remet à jour la durée estimée d'une étape en distance */
+export const estimate = (x: Step): Step => (x.meters ? { ...x, dur: Math.max(1, Math.round((x.meters / 1000) * usualPace(x))) } : x);
+export const fmtDist = (m: number) => (m < 1000 ? `${Math.round(m)} m` : `${String(Math.round(m) / 1000).replace('.', ',')} km`);
+/** « 400 », « 400 m », « 1,5 km » -> mètres */
+export function parseDist(t: string): number | undefined {
+  const m = t.trim().match(/^(\d+(?:[.,]\d+)?)\s*(km|m|m[eè]tres?|kilom[eè]tres?)?$/i);
+  return m ? Math.round(parseFloat(m[1].replace(',', '.')) * (/^k/i.test(m[2] ?? '') ? 1000 : 1)) : undefined;
+}
+
 export function flatten(p: Program): FlatStep[] {
   const out: FlatStep[] = [];
   for (const b of p.blocks) {
@@ -125,6 +138,7 @@ export function flatten(p: Program): FlatStep[] {
   return out;
 }
 
+export const hasDist = (p: Program) => flatten(p).some((s) => s.meters);
 export const totalDur = (p: Program) => flatten(p).reduce((a, s) => a + s.dur, 0);
 
 export function fmtDur(s: number) {

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Block, Program, Step, totalDur, uid } from '../../src/model';
+import { Block, Program, Step, hasDist, totalDur, uid } from '../../src/model';
 import { Choices, Input, Title } from '../components/Form';
 import Profile from '../components/Profile';
 import StepRow, { Act, Tools } from '../components/StepRow';
@@ -138,7 +138,7 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
       </ScrollView>
 
       <View style={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12 + bottom, borderTopWidth: 1, borderTopColor: T.line }}>
-        <Text style={{ fontSize: 15, color: errors.length ? T.accent : T.ink, marginBottom: 10, textAlign: 'center' }}>{missing || `${durText(totalDur(draft))} au total`}</Text>
+        <Text style={{ fontSize: 15, color: errors.length ? T.accent : T.ink, marginBottom: 10, textAlign: 'center' }}>{missing || (hasDist(draft) ? `Environ ${Math.round(totalDur(draft) / 60)} min, selon ton allure` : `${durText(totalDur(draft))} au total`)}</Text>
         <Pressable
           accessibilityRole="button" accessibilityState={{ disabled: !!missing }} disabled={!!missing}
           onPress={() => onSave({ ...draft, id: program?.id ?? uid() })}

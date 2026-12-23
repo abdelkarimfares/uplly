@@ -2,9 +2,9 @@
 // 1. Échauffement : 15 min, 7:00–7:30/km
 // 2. Répéter 3 fois :
 //    • Course : 8 min, 5:45–5:55/km
-//    • Récupération : 2 min, trot
+//    • Récupération : 2 min, trot      (ou en distance : 400 m, 1,5 km)
 // 3. Retour au calme : 10 min, allure libre
-import { Block, KINDS, Kind, Step, fmtPace, parsePace } from '../src/model';
+import { Block, KINDS, Kind, Step, estimate, fmtDist, fmtPace, parseDist, parsePace } from '../src/model';
 
 export type LapError = { line: string; message: string };
 
@@ -22,7 +22,7 @@ export function targetText(step: Step) {
   const note = x.note ? x.note[0].toLowerCase() + x.note.slice(1) : '';
   return [pace, note].filter(Boolean).join(', ');
 }
-export const stepText = (x: Step) => [durText(x.dur), targetText(x)].filter(Boolean).join(', ');
+export const stepText = (x: Step) => [x.meters ? fmtDist(x.meters) : durText(x.dur), targetText(x)].filter(Boolean).join(', ');
 
 export const toText = (blocks: Block[]) =>
   blocks
@@ -55,10 +55,12 @@ function readStep(t: string): Step | string {
   if (!m) return 'Écris « Course : 8 min, 5:45–5:55/km »';
   const kind = WORDS.find(([r]) => r.test(plain(m[1])))?.[1];
   if (!kind) return `Étape « ${m[1]} » inconnue. Choix : ${Object.values(KINDS).map((k) => k.label).join(', ')}`;
-  const [d, ...rest] = m[2].split(',').map((x) => x.trim());
-  if (/^\d+([.,]\d+)?\s*(k?m|metres?|mètres?)\b(?!in)/i.test(d)) return 'Indique une durée : les étapes en distance ne sont pas encore possibles';
-  const dur = readDur(d);
-  if (dur < 5) return 'Durée manquante ou trop courte. Exemples : 8 min, 1 min 30 s, 20 s';
+  const [d, ...rest] = m[2].split(/,(?!\d+\s*k?m\b)/).map((x) => x.trim());
+  const meters = /[a-z]/i.test(d) ? parseDist(d) : undefined;
+  if (meters !== undefined && meters < 20) return `« ${d} » veut dire ${meters} mètres, c’est trop court. Pour des minutes, écris « min »`;
+  if (meters && meters > 100000) return 'Distance trop longue (100 km au plus)';
+  const dur = meters ? 1 : readDur(d);
+  if (!meters && dur < 5) return 'Durée ou distance manquante. Exemples : 8 min, 1 min 30 s, 400 m, 1,5 km';
   let paceMin: number | undefined, paceMax: number | undefined;
   const notes: string[] = [];
   for (const r of rest) {
@@ -70,7 +72,7 @@ function readStep(t: string): Step | string {
     else if (r) notes.push(r);
   }
   const note = notes.join(', ');
-  return { type: 'step', kind, dur, paceMin, paceMax, note: note ? note[0].toUpperCase() + note.slice(1) : undefined };
+  return estimate({ type: 'step', kind, dur, meters, paceMin, paceMax, note: note ? note[0].toUpperCase() + note.slice(1) : undefined });
 }
 
 /** Lit le texte, même collé sur une seule ligne. Les lignes illisibles reviennent dans errors. */

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { KINDS, Kind, Step, fmtDur, fmtPace, parseDur, parsePace } from '../../src/model';
+import { KINDS, Kind, Step, estimate, fmtDur, fmtPace, parseDist, parseDur, parsePace, usualPace } from '../../src/model';
 import { stepText } from '../lapText';
 import { T } from '../theme';
 import { Choices, Input, Stepper } from './Form';
@@ -11,7 +11,10 @@ type Props = { step: Step; mark: string; open: boolean; onToggle: () => void; on
 
 /** Une étape : une ligne lisible, qui s'ouvre pour être réglée */
 export default function StepRow({ step: x, mark, open, onToggle, onChange, onUp, onDown, onDelete }: Props) {
-  const up = (p: Partial<Step>) => onChange({ ...x, ...p });
+  const up = (p: Partial<Step>) => onChange(estimate({ ...x, ...p }));
+  // En changeant de mode, on garde une valeur équivalente, arrondie
+  const toDist = () => up({ meters: Math.max(100, Math.round((x.dur / usualPace(x)) * 10) * 100) });
+  const toTime = () => { const r = x.dur < 120 ? 5 : 30; up({ meters: undefined, dur: Math.max(5, Math.round(x.dur / r) * r) }); };
   const paced = !!x.paceMin;
   const pace = { step: () => 5, min: 120, max: 900, format: (v: number) => fmtPace(v), parse: parsePace };
   return (
@@ -33,8 +36,13 @@ export default function StepRow({ step: x, mark, open, onToggle, onChange, onUp,
               <Chip key={k} title={KINDS[k].label} on={k === x.kind} onPress={() => up({ kind: k })} />
             ))}
           </View>
+          <Choices bg="#fff" items={[['time', 'Temps'], ['dist', 'Distance']]} value={x.meters ? 'dist' : 'time'} onChange={(v) => { if (v === 'dist' && !x.meters) toDist(); if (v === 'time' && x.meters) toTime(); }} />
           <View style={{ flexDirection: 'row' }}>
+            {x.meters ? (
+              <Stepper label="Distance (m)" value={x.meters} step={(v) => (v < 1000 ? 50 : v < 5000 ? 100 : 500)} min={20} max={100000} format={String} parse={parseDist} onChange={(meters) => up({ meters })} />
+            ) : (
             <Stepper label="Durée (min:s)" value={x.dur} step={(v) => (v < 120 ? 5 : v < 600 ? 30 : 60)} min={5} max={4 * 3600} format={fmtDur} parse={parseDur} onChange={(dur) => up({ dur })} />
+            )}
           </View>
           <Choices
             bg="#fff"

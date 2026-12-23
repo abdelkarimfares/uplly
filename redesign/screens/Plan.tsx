@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Program, totalDur, uid } from '../../src/model';
+import { Program, uid } from '../../src/model';
 import { Choices, Title } from '../components/Form';
 import MonthGrid from '../components/MonthGrid';
 import Profile from '../components/Profile';
 import { Act } from '../components/StepRow';
-import { Planned, addDays, byId, dayStart, hm, hour, relDay, sameDay } from '../lib';
+import { Planned, addDays, byId, dayStart, hour, progDur, relDay, sameDay } from '../lib';
 import { GUTTER, T } from '../theme';
 
 export type PlanProps = {
@@ -72,14 +72,14 @@ export default function Plan({ programs, planned, selected, editing, now = Date.
               key={p.id}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${p.name}, ${hm(totalDur(p))}`}
+              accessibilityLabel={`${p.name}, ${progDur(p)}`}
               onPress={() => setProgramId(p.id)}
               style={{ borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8, backgroundColor: on ? T.accent : T.band }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 16, fontWeight: '700', color: on ? '#fff' : T.ink }}>{p.name}</Text>
-                  <Text style={{ fontSize: 14, color: on ? '#fff' : T.mut, marginTop: 1 }}>{hm(totalDur(p))}</Text>
+                  <Text style={{ fontSize: 14, color: on ? '#fff' : T.mut, marginTop: 1 }}>{progDur(p)}</Text>
                 </View>
                 <View style={{ width: 110 }}><Profile program={p} height={30} color={on ? '#fff' : undefined} /></View>
               </View>

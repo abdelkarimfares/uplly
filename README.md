@@ -4,7 +4,7 @@ Uplly suit tes programmes d'entraînement au GPS, même téléphone verrouillé.
 
 ## Ce que fait l'app
 
-- **Programmes** : tes 3 séances (fractionné 10 × 1 min, foulée et gainage, seuil 3 × 8 min) plus « 30 min faciles », déjà chargées. Tu peux créer ou modifier tes programmes : étapes, répétitions, allures cibles, exercices d'après-course.
+- **Programmes** : tes 3 séances (fractionné 10 × 1 min, foulée et gainage, seuil 3 × 8 min) plus « 30 min faciles », déjà chargées. Tu peux créer ou modifier tes programmes : étapes en temps ou en distance, répétitions, allures cibles, exercices d'après-course.
 - **Suivi en course** : GPS en arrière-plan, compte à rebours par étape, allure actuelle avec verdict (« dans la cible », « trop rapide », « trop lent »), distance et temps. La voix annonce chaque étape, prévient 10 s avant la fin et donne ton allure chaque minute.
 - **Rapports** : détail par étape avec la cible respectée ou non, allure par kilomètre, comparaison étape par étape avec la séance précédente du même programme, courbe de progression.
 - **Objectifs** : km par semaine, séances par semaine, allure seuil visée.

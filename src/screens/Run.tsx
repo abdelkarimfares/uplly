@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Session, fmtDur, fmtKm, fmtPace, verdict } from '../model';
+import { Session, fmtDist, fmtDur, fmtKm, fmtPace, verdict } from '../model';
 import { finish, getRun, pause, resume, skip, stepInfo, subscribe, tick } from '../tracker';
 import { Btn, verdictText } from '../ui';
 
@@ -58,9 +58,9 @@ export default function Run({ onDone }: { onDone: (s: Session | null) => void })
         </Text>
         {!free && !done ? <Text style={[W, { fontSize: 19, fontWeight: '600', marginTop: 2 }]}>{i.target}</Text> : null}
         <Text style={[W, { fontSize: 104, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 112 }]}>
-          {free || done ? fmtDur(i.sec) : fmtDur(Math.ceil(i.left))}
+          {free || done ? fmtDur(i.sec) : i.leftM == null ? fmtDur(Math.ceil(i.left)) : i.leftM < 1000 ? Math.ceil(i.leftM) : fmtKm(i.leftM)}
         </Text>
-        <Text style={[W, { fontSize: 15, opacity: 0.9 }]}>{free || done ? 'temps total' : 'restant sur cette étape'}</Text>
+        <Text style={[W, { fontSize: 15, opacity: 0.9 }]}>{free || done ? 'temps total' : i.leftM == null ? 'restant sur cette étape' : `${i.leftM < 1000 ? 'mètres' : 'kilomètres'} restants sur cette étape`}</Text>
 
         <View style={{ marginTop: 22, alignItems: 'center' }}>
           <Text style={[W, { fontSize: 15, opacity: 0.9 }]}>Allure actuelle</Text>
@@ -88,7 +88,7 @@ export default function Run({ onDone }: { onDone: (s: Session | null) => void })
 
       {!free && !done ? (
         <Text style={[W, { textAlign: 'center', fontSize: 16, marginBottom: 12 }]}>
-          {i.next ? `Ensuite : ${i.next.label}${i.next.rep ? ` ${i.next.rep}/${i.next.of}` : ''} · ${fmtDur(i.next.dur)}` : 'Dernière étape'}
+          {i.next ? `Ensuite : ${i.next.label}${i.next.rep ? ` ${i.next.rep}/${i.next.of}` : ''} · ${i.next.meters ? fmtDist(i.next.meters) : fmtDur(i.next.dur)}` : 'Dernière étape'}
         </Text>
       ) : null}
 

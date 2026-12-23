@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Program, Session, totalDur } from '../../src/model';
-import { Planned, addDays, byId, dayStart, hm, hour, km1, relDay, sameDay, shortDay, upcoming } from '../lib';
+import { Program, Session } from '../../src/model';
+import { Planned, addDays, byId, dayStart, hour, km1, progDur, relDay, sameDay, shortDay, upcoming } from '../lib';
 import { GUTTER, T } from '../theme';
 import Profile from './Profile';
 
@@ -71,7 +71,7 @@ export default function Calendar({ now, planned, sessions, programs, onStart, on
                     <Pressable accessibilityRole="button" onPress={() => onOpenPlanned(p)}>
                       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
                         <Text style={{ flex: 1, fontSize: 18, fontWeight: '800', color: '#fff' }}>{prog.name.replace(/ (min|s|km)$/, '\u00a0$1')}</Text>
-                        <Text style={{ fontSize: 15, fontWeight: '600', color: '#fff' }}>{hm(totalDur(prog))}</Text>
+                        <Text style={{ fontSize: 15, fontWeight: '600', color: '#fff' }}>{progDur(prog)}</Text>
                       </View>
                       {prog.goal ? <Text style={{ fontSize: 14, lineHeight: 19, color: '#fff', marginTop: 2 }}>{prog.goal}</Text> : null}
                       <View style={{ marginTop: 12 }}><Profile program={prog} color="#fff" /></View>

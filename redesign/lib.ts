@@ -1,5 +1,5 @@
 // Calculs de l'écran d'accueil (sans dépendance à l'interface)
-import { Program, Session, fmtKm, weekStart } from '../src/model';
+import { Program, Session, fmtKm, hasDist, totalDur, weekStart } from '../src/model';
 
 /** Séance prévue dans le calendrier. Pas encore enregistrée par src/store.ts. */
 export type Planned = { id: string; programId: string; at: number };
@@ -70,4 +70,6 @@ export function hm(sec: number) {
   const m = Math.round(sec / 60);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`;
 }
+/** Durée d'un programme, « ≈ » si elle dépend de ton allure */
+export const progDur = (p: Program) => (hasDist(p) ? '≈ ' : '') + hm(totalDur(p));
 export const byId = (programs: Program[], id?: string) => programs.find((p) => p.id === id);

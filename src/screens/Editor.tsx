@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Block, KINDS, Kind, Program, Step, fmtDur, fmtPace, parseDur, parsePace, uid } from '../model';
+import { Block, KINDS, Kind, Program, Step, estimate, fmtDur, fmtPace, parseDist, parseDur, parsePace, uid } from '../model';
 import { deleteProgram, saveProgram } from '../store';
 import { Btn, C, Card, Field, H1, Mut, s } from '../ui';
 
-type ES = { kind: Kind; dur: string; pmin: string; pmax: string; note: string };
+type ES = { kind: Kind; byDist: boolean; dist: string; dur: string; pmin: string; pmax: string; note: string };
 type EB = { type: 'step'; st: ES } | { type: 'repeat'; times: number; steps: ES[] };
 
-const toES = (x: Step): ES => ({ kind: x.kind, dur: fmtDur(x.dur), pmin: x.paceMin ? fmtPace(x.paceMin) : '', pmax: x.paceMax ? fmtPace(x.paceMax) : '', note: x.note ?? '' });
+const toES = (x: Step): ES => ({ kind: x.kind, byDist: !!x.meters, dist: String(x.meters ?? 400), dur: fmtDur(x.dur), pmin: x.paceMin ? fmtPace(x.paceMin) : '', pmax: x.paceMax ? fmtPace(x.paceMax) : '', note: x.note ?? '' });
 const fromES = (e: ES): Step => {
   const a = parsePace(e.pmin), b = parsePace(e.pmax);
-  return { type: 'step', kind: e.kind, dur: Math.max(5, parseDur(e.dur) || 60), paceMin: a && b ? Math.min(a, b) : a ?? b, paceMax: a && b ? Math.max(a, b) : a ?? b, note: e.note.trim() || undefined };
+  return estimate({ type: 'step', kind: e.kind, meters: e.byDist ? Math.max(20, parseDist(e.dist) || 400) : undefined, dur: Math.max(5, parseDur(e.dur) || 60), paceMin: a && b ? Math.min(a, b) : a ?? b, paceMax: a && b ? Math.max(a, b) : a ?? b, note: e.note.trim() || undefined });
 };
-const newES = (kind: Kind = 'run'): ES => ({ kind, dur: '5:00', pmin: '', pmax: '', note: '' });
+const newES = (kind: Kind = 'run'): ES => ({ kind, byDist: false, dist: '400', dur: '5:00', pmin: '', pmax: '', note: '' });
 
 function StepEditor({ v, onChange, onDelete }: { v: ES; onChange: (v: ES) => void; onDelete?: () => void }) {
   const up = (p: Partial<ES>) => onChange({ ...v, ...p });
@@ -25,8 +25,17 @@ function StepEditor({ v, onChange, onDelete }: { v: ES; onChange: (v: ES) => voi
           </Pressable>
         ))}
       </ScrollView>
+      <View style={[s.row, { marginBottom: 8 }]}>
+        {([[false, 'Temps'], [true, 'Distance']] as [boolean, string][]).map(([d, l]) => (
+          <Pressable key={l} onPress={() => up({ byDist: d })} style={[s.chip, v.byDist === d && { backgroundColor: C.ink, borderColor: C.ink }]}>
+            <Text style={{ color: v.byDist === d ? '#fff' : C.ink, fontWeight: '600' }}>{l}</Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={s.row}>
-        <View style={{ flex: 1 }}><Field label="Durée (min:s)" value={v.dur} onChangeText={(t) => up({ dur: t })} keyboardType="numbers-and-punctuation" /></View>
+        <View style={{ flex: 1 }}>
+          {v.byDist ? <Field label="Distance (m)" value={v.dist} onChangeText={(t) => up({ dist: t })} keyboardType="numbers-and-punctuation" /> : <Field label="Durée (min:s)" value={v.dur} onChangeText={(t) => up({ dur: t })} keyboardType="numbers-and-punctuation" />}
+        </View>
         <View style={{ flex: 1 }}><Field label="Allure de" value={v.pmin} placeholder="5:45" onChangeText={(t) => up({ pmin: t })} keyboardType="numbers-and-punctuation" /></View>
         <View style={{ flex: 1 }}><Field label="à" value={v.pmax} placeholder="5:55" onChangeText={(t) => up({ pmax: t })} keyboardType="numbers-and-punctuation" /></View>
       </View>

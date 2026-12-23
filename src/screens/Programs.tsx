@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Block, KINDS, Program, Step, fmtDur, paceRange, totalDur } from '../model';
+import { Block, KINDS, Program, Step, fmtDist, fmtDur, hasDist, paceRange, totalDur } from '../model';
 import { useData } from '../store';
 import { Btn, C, Card, H1, Mut, s } from '../ui';
 
 const durTxt = (d: number) => (d % 60 === 0 ? `${d / 60} min` : d < 60 ? `${d} s` : fmtDur(d));
-const stepTxt = (x: Step) => `${durTxt(x.dur)} ${KINDS[x.kind].label.toLowerCase()} (${paceRange(x)})`;
+const stepTxt = (x: Step) => `${x.meters ? fmtDist(x.meters) : durTxt(x.dur)} ${KINDS[x.kind].label.toLowerCase()} (${paceRange(x)})`;
 export const blockTxt = (b: Block) => (b.type === 'step' ? stepTxt(b) : `${b.times} × [${b.steps.map(stepTxt).join(' + ')}]`);
 
 export default function Programs({ onStart, onEdit }: { onStart: (p: Program | null) => void; onEdit: (p: Program | null) => void }) {
@@ -24,7 +24,7 @@ export default function Programs({ onStart, onEdit }: { onStart: (p: Program | n
             <Pressable onPress={() => setOpen(isOpen ? null : p.id)}>
               <View style={[s.row, { justifyContent: 'space-between' }]}>
                 <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink, flex: 1 }}>{p.name}</Text>
-                <Text style={{ fontSize: 16, fontWeight: '700', color: C.mut }}>{fmtDur(totalDur(p)).replace(/:00$/, '')} min</Text>
+                <Text style={{ fontSize: 16, fontWeight: '700', color: C.mut }}>{hasDist(p) ? '≈ ' : ''}{hasDist(p) ? Math.round(totalDur(p) / 60) : fmtDur(totalDur(p)).replace(/:00$/, '')} min</Text>
               </View>
               {p.goal ? <Mut style={{ marginTop: 2 }}>{p.goal}</Mut> : null}
               <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', marginTop: 10 }}>

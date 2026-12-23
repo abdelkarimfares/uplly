@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
 import * as TaskManager from 'expo-task-manager';
-import { FlatStep, KINDS, Program, Session, StepResult, flatten, fmtDur, fmtPace, haversine, paceRange, uid, verdict } from './model';
+import { FlatStep, KINDS, Program, Session, StepResult, flatten, fmtDist, fmtDur, fmtPace, haversine, paceRange, uid, verdict } from './model';
 import { getData } from './store';
 
 export const TASK = 'allure-location';
@@ -61,39 +61,57 @@ function say(text: string) {
 }
 
 const durWords = (s: number) => (s >= 60 && s % 60 === 0 ? `${s / 60} minute${s > 60 ? 's' : ''}` : s >= 60 ? fmtDur(s).replace(':', ' minutes ') : `${s} secondes`);
+const distWords = (m: number) => (m < 1000 ? `${m} mètres` : `${fmtDist(m).replace(',', ' virgule ').replace(' km', '')} kilomètre${m >= 2000 ? 's' : ''}`);
 const paceWords = (p: number) => `${Math.floor(p / 60)} ${String(Math.round(p % 60)).padStart(2, '0')}`;
 
 function announce(s: FlatStep) {
   let t = s.label;
   if (s.rep && s.kind !== 'rec' && s.kind !== 'walk') t += ` ${s.rep} sur ${s.of}`;
-  t += `. ${durWords(s.dur)}.`;
+  t += `. ${s.meters ? distWords(s.meters) : durWords(s.dur)}.`;
   if (s.paceMin && s.paceMax) t += ` Allure ${paceWords(s.paceMin)} à ${paceWords(s.paceMax)}.`;
   else if (s.note) t += ` ${s.note}.`;
   say(t);
 }
 
-function closeStep(r: Run, sec: number) {
+function closeStep(r: Run, sec: number, dist = r.dist) {
   const s = r.steps[r.stepIdx];
   if (!s) return;
   r.results.push({
     label: s.label, kind: s.kind, rep: s.rep, of: s.of, plannedDur: s.dur,
-    time: Math.max(0, sec - r.stepStartSec), dist: Math.max(0, r.dist - r.stepStartDist),
+    time: Math.max(0, sec - r.stepStartSec), dist: Math.max(0, dist - r.stepStartDist),
     paceMin: s.paceMin, paceMax: s.paceMax,
   });
 }
 
-function advance(r: Run, sec: number, manual = false) {
+function advance(r: Run, sec: number, manual = false, dist = r.dist) {
   if (r.stepIdx >= r.steps.length) return;
-  closeStep(r, sec);
+  closeStep(r, sec, dist);
   r.stepIdx++;
   r.stepStartSec = sec;
-  r.stepStartDist = r.dist;
+  r.stepStartDist = dist;
   r.said10 = false;
   r.lastAlertSec = sec;
   const n = r.steps[r.stepIdx];
   if (n) announce(n);
   else say(`Séance terminée. ${(r.dist / 1000).toFixed(2).replace('.', ' virgule ')} kilomètres en ${fmtDur(sec).replace(':', ' minutes ')}. Bravo !`);
   if (manual) emit();
+}
+
+// Termine les étapes franchies entre deux positions GPS, à l'instant et à la distance exacts
+function cross(r: Run, a: { sec: number; dist: number }, b: { sec: number; dist: number }) {
+  for (let s = r.steps[r.stepIdx]; s; s = r.steps[r.stepIdx]) {
+    if (s.meters) {
+      const dist = r.stepStartDist + s.meters;
+      if (b.dist < dist) return;
+      const k = b.dist > a.dist ? (dist - a.dist) / (b.dist - a.dist) : 1;
+      advance(r, Math.max(r.stepStartSec, a.sec + (b.sec - a.sec) * k), false, dist);
+    } else {
+      const sec = r.stepStartSec + s.dur;
+      if (b.sec < sec) return;
+      const k = b.sec > a.sec ? Math.max(0, (sec - a.sec) / (b.sec - a.sec)) : 1;
+      advance(r, sec, false, Math.max(r.stepStartDist, a.dist + (b.dist - a.dist) * k));
+    }
+  }
 }
 
 // Appelé à chaque position et par l'écran toutes les 500 ms
@@ -104,12 +122,18 @@ export function tick(now = Date.now()) {
   const s = r.steps[r.stepIdx];
   if (s) {
     const left = s.dur - (sec - r.stepStartSec);
-    if (left <= 10 && left > 1 && !r.said10 && s.dur >= 30) {
+    const leftM = s.meters ? s.meters - (r.dist - r.stepStartDist) : 0;
+    if (s.meters && leftM <= 50 && leftM > 10 && !r.said10 && s.meters >= 200) {
+      r.said10 = true;
+      const n = r.steps[r.stepIdx + 1];
+      say(n ? `50 mètres. Ensuite, ${n.label.toLowerCase()}.` : '50 mètres. Dernière ligne droite !');
+    }
+    if (!s.meters && left <= 10 && left > 1 && !r.said10 && s.dur >= 30) {
       r.said10 = true;
       const n = r.steps[r.stepIdx + 1];
       say(n ? `10 secondes. Ensuite, ${n.label.toLowerCase()}.` : '10 secondes. Dernière ligne droite !');
     }
-    if (left <= 0) advance(r, r.stepStartSec + s.dur);
+    if (!s.meters && left <= 0) advance(r, r.stepStartSec + s.dur);
     else if (getData().settings.paceAlerts && s.paceMin && s.paceMax && sec - r.lastAlertSec >= 60 && sec - r.stepStartSec >= 45) {
       r.lastAlertSec = sec;
       const p = currentPace(r);
@@ -136,6 +160,7 @@ function onLocations(locs: Location.LocationObject[]) {
       const dt = (t - r.last.t) / 1000;
       if (d / dt > 9) continue; // saut GPS improbable (> 32 km/h)
       if (d < 1.5 && dt < 10) continue; // bruit à l'arrêt
+      const from = { sec: activeSec(r, r.last.t), dist: r.dist };
       r.dist += d;
       r.recent.push({ t, d });
       while (r.recent.length > 2 && t - r.recent[0].t > 20000) r.recent.shift();
@@ -144,6 +169,7 @@ function onLocations(locs: Location.LocationObject[]) {
         r.kmSplits.push(Math.round(sec - r.lastKmSec));
         r.lastKmSec = sec;
       }
+      cross(r, from, { sec, dist: r.dist });
     } else {
       r.recent = [{ t, d: 0 }];
     }
@@ -269,6 +295,7 @@ export const stepInfo = (r: Run) => {
   return {
     s, sec,
     left: s ? s.dur - (sec - r.stepStartSec) : 0,
+    leftM: s?.meters ? Math.max(0, s.meters - (r.dist - r.stepStartDist)) : undefined,
     stepDist: r.dist - r.stepStartDist,
     color: s ? KINDS[s.kind].color : '#1B1816',
     target: s ? paceRange(s) : '',
