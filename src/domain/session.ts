@@ -44,6 +44,9 @@ export const DEFAULT_SETTINGS: Settings = { voice: true, paceAlerts: true };
 /** Contenu du fichier de sauvegarde exporté par l'utilisateur */
 export type Backup = { programs: Program[]; sessions: RecordedSession[]; goals: Goals; settings: Settings };
 
+/** Dernière séance faite avec ce programme (`sessions` : de la plus récente à la plus ancienne) */
+export const lastRun = (sessions: Session[], programId: string) => sessions.find((x) => x.programId === programId);
+
 export const stepPace = (r: { time: number; dist: number }) => (r.dist > 20 ? r.time / (r.dist / 1000) : undefined);
 
 // 'in' dans la cible, 'fast' trop rapide, 'slow' trop lent
