@@ -4,7 +4,7 @@ App de course à pied pour iPhone (Expo SDK 58, React Native, TypeScript). Texte
 
 ## Architecture
 
-L'interface se reconstruit en couches. Déjà en place : la création de programme (`src/ui/screens/ProgramEditor.tsx`) et une liste provisoire des programmes (`Programs.tsx`), à remplacer par le vrai écran Programmes.
+L'interface se reconstruit en couches. Déjà en place : la création de programme (`src/ui/screens/ProgramEditor.tsx`), ouverte par un bouton provisoire dans `App.tsx`. L'éditeur sait aussi modifier et supprimer (`program`, `onDelete`), à brancher avec l'écran Programmes.
 
 | Dossier | Rôle | Peut importer |
 |---|---|---|

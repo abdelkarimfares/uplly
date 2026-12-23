@@ -1,23 +1,21 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { deleteProgram, loadAll, saveProgram, useData } from '../data/store';
+import { loadAll, saveProgram, useData } from '../data/store';
 import { Program } from '../domain';
 import { Act } from './components/StepRow';
 import ProgramEditor from './screens/ProgramEditor';
-import Programs from './screens/Programs';
 import { GUTTER, T } from './theme';
 
 function Screens() {
   const ins = useSafeAreaInsets();
-  const { programs, ready, failed } = useData();
-  const [editor, setEditor] = useState<{ program?: Program } | null>(null);
-  const close = () => setEditor(null);
+  const { ready, failed } = useData();
+  const [creating, setCreating] = useState(false);
   // L'éditeur reste ouvert si l'écriture échoue : rien de saisi n'est perdu
-  const closeIf = async (written: Promise<boolean>, title: string) => {
-    if (await written) close();
-    else Alert.alert(title, 'Vérifie qu’il reste de la place sur ton iPhone, puis réessaie.');
+  const save = async (p: Program) => {
+    if (await saveProgram(p)) setCreating(false);
+    else Alert.alert('Programme non enregistré', 'Vérifie qu’il reste de la place sur ton iPhone, puis réessaie.');
   };
 
   const root = { flex: 1, backgroundColor: T.bg, paddingTop: ins.top } as const;
@@ -30,19 +28,13 @@ function Screens() {
         <View style={{ alignSelf: 'flex-start' }}><Act title="Réessayer" color={T.accent} onPress={loadAll} /></View>
       </View>
     );
+  if (creating) return <View style={root}><ProgramEditor bottom={ins.bottom} onClose={() => setCreating(false)} onSave={save} /></View>;
+  // Provisoire : un simple bouton, en attendant l'accueil et l'écran Programmes
   return (
-    <View style={root}>
-      {editor ? (
-        <ProgramEditor
-          program={editor.program} bottom={ins.bottom} onClose={close}
-          onSave={(p) => closeIf(saveProgram(p), 'Programme non enregistré')}
-          onDelete={(p) => closeIf(deleteProgram(p.id), 'Programme non supprimé')}
-        />
-      ) : null}
-      {/* Gardée derrière l'éditeur pour retrouver la même position dans la liste */}
-      <View style={{ flex: 1, display: editor ? 'none' : 'flex' }}>
-        <Programs programs={programs} bottom={ins.bottom} onOpen={(program) => setEditor({ program })} onNew={() => setEditor({})} />
-      </View>
+    <View style={[root, { justifyContent: 'center', paddingHorizontal: GUTTER }]}>
+      <Pressable accessibilityRole="button" onPress={() => setCreating(true)} style={({ pressed }) => ({ height: 52, borderRadius: 14, backgroundColor: T.accent, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+        <Text style={{ fontSize: 17, fontWeight: '700', color: '#fff' }}>Créer un programme</Text>
+      </Pressable>
     </View>
   );
 }

@@ -9,7 +9,7 @@ Déjà construit dans `src/ui/` : `screens/ProgramEditor.tsx` (créer ou modifie
 - `components/` : les morceaux de l'écran et la barre du bas
 - `mapStyle.ts` : couleurs des cartes et du tracé
 - `sample.ts` : données d'exemple
-- `previews/` : images des écrans (rendu web, police Inter à la place de celle de l'iPhone). `programme*.png` et `programmes.png` (liste provisoire) montrent l'app réelle
+- `previews/` : images des écrans (rendu web, police Inter à la place de celle de l'iPhone). `programme*.png` montrent l'app réelle
 
 Pour l'essayer sur un téléphone, remplace dans `index.ts` `import App from './src/ui/App'` par `import App from './redesign/Preview'`, puis lance **Build iOS** sur cette branche et installe `Uplly.ipa`. Expo Go ne suffit pas : les cartes utilisent MapLibre, un module natif.
 
