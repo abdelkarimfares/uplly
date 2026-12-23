@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { DEFAULT_PROGRAMS, Goals, Program, Session, Settings } from '../domain';
 
-type Data = { programs: Program[]; sessions: Session[]; goals: Goals; settings: Settings; ready: boolean };
+type Data = { programs: Program[]; sessions: Session[]; goals: Goals; settings: Settings; ready: boolean; failed: boolean };
 
 let data: Data = {
   programs: DEFAULT_PROGRAMS,
@@ -10,6 +10,7 @@ let data: Data = {
   goals: { weeklyKm: 20, weeklySessions: 3, thresholdPace: 345 },
   settings: { voice: true, paceAlerts: true },
   ready: false,
+  failed: false, // lecture impossible : rien n'est enregistré, pour ne pas écraser les données
 };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
@@ -27,17 +28,27 @@ export async function loadAll() {
       goals: m[KEYS.goals] ? JSON.parse(m[KEYS.goals]!) : data.goals,
       settings: m[KEYS.settings] ? JSON.parse(m[KEYS.settings]!) : data.settings,
       ready: true,
+      failed: false,
     };
   } catch {
-    data = { ...data, ready: true };
+    data = { ...data, ready: true, failed: true };
   }
   emit();
 }
 
-function set<K extends keyof typeof KEYS>(k: K, v: Data[K]) {
+/** Affiche tout de suite, puis écrit. Si l'écriture échoue, remet l'ancienne valeur et renvoie false. */
+async function set<K extends keyof typeof KEYS>(k: K, v: Data[K]): Promise<boolean> {
+  if (!data.ready || data.failed) return false;
+  const before = data[k];
   data = { ...data, [k]: v };
   emit();
-  AsyncStorage.setItem(KEYS[k], JSON.stringify(v)).catch(() => {});
+  try {
+    await AsyncStorage.setItem(KEYS[k], JSON.stringify(v));
+    return true;
+  } catch {
+    if (data[k] === v) { data = { ...data, [k]: before }; emit(); }
+    return false;
+  }
 }
 
 export const getData = () => data;

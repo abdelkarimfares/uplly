@@ -1,4 +1,4 @@
-import type { Kind } from '../src/domain';
+import type { Kind } from '../domain';
 
 // Couleurs et styles de la nouvelle interface
 export const T = {

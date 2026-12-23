@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { KINDS, Kind, Step, estimate, fmtDur, fmtPace, parseDist, parseDur, parsePace, stepText, usualPace } from '../../src/domain';
+import { KINDS, Kind, Step, estimate, fmtDur, fmtPace, parseDist, parseDur, parsePace, stepText, usualPace } from '../../domain';
 import { KIND_COLOR, T } from '../theme';
 import { Choices, Input, Stepper } from './Form';
 
@@ -38,9 +38,9 @@ export default function StepRow({ step: x, mark, open, onToggle, onChange, onUp,
           <Choices bg="#fff" items={[['time', 'Temps'], ['dist', 'Distance']]} value={x.meters ? 'dist' : 'time'} onChange={(v) => { if (v === 'dist' && !x.meters) toDist(); if (v === 'time' && x.meters) toTime(); }} />
           <View style={{ flexDirection: 'row' }}>
             {x.meters ? (
-              <Stepper label="Distance (m)" value={x.meters} step={(v) => (v < 1000 ? 50 : v < 5000 ? 100 : 500)} min={20} max={100000} format={String} parse={parseDist} onChange={(meters) => up({ meters })} />
+              <Stepper key="dist" label="Distance (m)" value={x.meters} step={(v) => (v < 1000 ? 50 : v < 5000 ? 100 : 500)} min={20} max={100000} format={String} parse={parseDist} onChange={(meters) => up({ meters })} />
             ) : (
-            <Stepper label="Durée (min:s)" value={x.dur} step={(v) => (v < 120 ? 5 : v < 600 ? 30 : 60)} min={5} max={4 * 3600} format={fmtDur} parse={parseDur} onChange={(dur) => up({ dur })} />
+              <Stepper key="time" label="Durée (min:s)" value={x.dur} step={(v) => (v < 120 ? 5 : v < 600 ? 30 : 60)} min={5} max={4 * 3600} format={fmtDur} parse={parseDur} onChange={(dur) => up({ dur })} />
             )}
           </View>
           <Choices
@@ -50,7 +50,7 @@ export default function StepRow({ step: x, mark, open, onToggle, onChange, onUp,
             onChange={(v) => up(v === 'pace' ? { paceMin: x.paceMin ?? 345, paceMax: x.paceMax ?? 355, note: undefined } : { paceMin: undefined, paceMax: undefined })}
           />
           {paced ? (
-            <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <Stepper label="De (min/km)" value={x.paceMin!} {...pace} onChange={(paceMin) => up({ paceMin })} />
               <Stepper label="À (min/km)" value={x.paceMax ?? x.paceMin!} {...pace} onChange={(paceMax) => up({ paceMax })} />
             </View>
@@ -70,11 +70,10 @@ export default function StepRow({ step: x, mark, open, onToggle, onChange, onUp,
 }
 
 export const Tools = ({ onUp, onDown, onDelete, remove = 'Supprimer' }: { remove?: string; onUp?: () => void; onDown?: () => void; onDelete?: () => void }) => (
-  <View style={{ flexDirection: 'row', gap: 20 }}>
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20 }}>
     {onUp ? <Act title="Monter" onPress={onUp} /> : null}
     {onDown ? <Act title="Descendre" onPress={onDown} /> : null}
-    <View style={{ flex: 1 }} />
-    {onDelete ? <Act title={remove} color={T.accent} onPress={onDelete} /> : null}
+    {onDelete ? <View style={{ marginLeft: 'auto' }}><Act title={remove} color={T.accent} onPress={onDelete} /></View> : null}
   </View>
 );
 

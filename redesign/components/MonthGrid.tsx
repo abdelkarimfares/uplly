@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { addDays, dayStart, longDate, sameDay } from '../../src/domain';
-import { T } from '../theme';
+import { T } from '../../src/ui/theme';
 
 const HEAD = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const monthStart = (t: number, n = 0) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth() + n, 1).getTime(); };

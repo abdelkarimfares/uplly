@@ -4,7 +4,7 @@ import { Goals, Planned, Program, Session, longDate } from '../../src/domain';
 import Activity from '../components/Activity';
 import Calendar, { Link } from '../components/Calendar';
 import Performance from '../components/Performance';
-import { GUTTER, T } from '../theme';
+import { GUTTER, T } from '../../src/ui/theme';
 
 export type HomeProps = {
   sessions: Session[]; // de la plus récente à la plus ancienne, comme dans le store

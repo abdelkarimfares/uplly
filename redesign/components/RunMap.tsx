@@ -2,7 +2,7 @@ import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import React, { useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { runStyle } from '../mapStyle';
-import { T } from '../theme';
+import { T } from '../../src/ui/theme';
 
 /** Carte d'une course : vraie carte, tracé orange, départ vert, arrivée à damier. Fixe dans le fil. */
 export default function RunMap({ track, height = 210 }: { track: [number, number][]; height?: number }) {

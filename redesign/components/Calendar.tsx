@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Planned, Program, Session, addDays, byId, dayStart, hour, km1, progDur, relDay, sameDay, shortDay, upcoming } from '../../src/domain';
-import { GUTTER, T } from '../theme';
-import Profile from './Profile';
+import { GUTTER, T } from '../../src/ui/theme';
+import Profile from '../../src/ui/components/Profile';
 
 type Props = {
   now: number;

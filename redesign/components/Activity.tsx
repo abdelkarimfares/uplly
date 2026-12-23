@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Session, fmtDur, fmtKm, fmtPace, hour, pace, relDay, workPace } from '../../src/domain';
-import { GUTTER, T } from '../theme';
+import { GUTTER, T } from '../../src/ui/theme';
 import { Figure } from './Performance';
 import RunMap from './RunMap';
 

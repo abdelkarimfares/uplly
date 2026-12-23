@@ -6,7 +6,7 @@ import TabBar from './components/TabBar';
 import { sample } from './sample';
 import Home from './screens/Home';
 import Plan from './screens/Plan';
-import ProgramEditor from './screens/ProgramEditor';
+import ProgramEditor from '../src/ui/screens/ProgramEditor';
 
 const soon = () => Alert.alert('Aperçu', 'Cette action sera branchée plus tard.');
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Block, LapError, Program, Step, durText, fromText, hasDist, norm, toText, totalDur, uid } from '../../src/domain';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Block, LapError, Program, Step, cleanProgram, durText, fromText, hasDist, hm, sameProgram, toText, totalDur, uid } from '../../domain';
 import { Choices, Input, Title } from '../components/Form';
 import Profile from '../components/Profile';
 import StepRow, { Act, Tools } from '../components/StepRow';
@@ -27,6 +27,7 @@ const drop = <X,>(l: X[], i: number) => l.filter((_, k) => k !== i);
 
 /** Créer ou modifier un programme : étapes à régler au doigt, ou séance écrite en texte */
 export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, onClose }: ProgramEditorProps) {
+  const [id] = useState(() => program?.id ?? uid()); // fixe : enregistrer deux fois ne crée pas de double
   const [name, setName] = useState(program?.name ?? '');
   const [goal, setGoal] = useState(program?.goal ?? '');
   const [after, setAfter] = useState((program?.after ?? []).join('\n'));
@@ -54,17 +55,28 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
     setOpen(b.type === 'step' ? String(blocks.length) : `${blocks.length}.0`);
   };
 
-  const draft: Program = {
-    id: program?.id ?? 'new', name: name.trim(), goal: goal.trim() || undefined, altId: program?.altId,
-    after: after.split('\n').map((x) => x.trim()).filter(Boolean),
-    blocks: blocks.map((b) => (b.type === 'step' ? norm(b) : { ...b, steps: b.steps.map(norm) })),
+  const current: Program = { ...program, id, name, goal, after: after.split('\n'), blocks };
+  const [initial] = useState(current);
+  const draft = cleanProgram(current);
+  const missing = errors.length ? 'Corrige les lignes signalées' : !blocks.length ? 'Ajoute au moins une étape' : blocks.some((b) => b.type === 'repeat' && !b.steps.length) ? 'Ajoute une étape à répéter' : !draft.name ? 'Donne un nom au programme' : '';
+
+  const leave = () => {
+    if (!errors.length && sameProgram(current, initial)) return onClose();
+    Alert.alert('Quitter sans enregistrer ?', program ? 'Tes modifications seront perdues.' : 'Ce programme sera perdu.', [
+      { text: 'Continuer', style: 'cancel' },
+      { text: 'Quitter', style: 'destructive', onPress: onClose },
+    ]);
   };
-  const missing = errors.length ? 'Corrige les lignes signalées' : !blocks.length ? 'Ajoute au moins une étape' : !draft.name ? 'Donne un nom au programme' : '';
+  const remove = (p: Program) =>
+    Alert.alert(`Supprimer « ${p.name} » ?`, 'Tes séances passées restent dans ton historique.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: () => onDelete?.(p) },
+    ]);
 
   return (
     <View style={{ flex: 1, backgroundColor: T.bg }}>
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 28 }}>
-        <View style={{ alignSelf: 'flex-start' }}><Act title="Annuler" color={T.accent} onPress={onClose} /></View>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 28 }}>
+        <View style={{ alignSelf: 'flex-start' }}><Act title="Annuler" color={T.accent} onPress={leave} /></View>
         <Text style={{ fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5, color: T.ink }}>{program ? 'Modifier le programme' : 'Nouveau programme'}</Text>
         <Input label="Nom" value={name} onChangeText={setName} placeholder="Seuil 3 × 8 min" />
         <Input label="But (facultatif)" value={goal} onChangeText={setGoal} placeholder="Tenir plus vite plus longtemps" />
@@ -133,14 +145,14 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
 
         <Title>Après la course</Title>
         <Input label="Sans GPS, un exercice par ligne (facultatif)" value={after} onChangeText={setAfter} multiline placeholder="Gainage 10 min" style={{ minHeight: 84 }} />
-        {program && onDelete ? <View style={{ marginTop: 20, flexDirection: 'row' }}><Big title="Supprimer le programme" color={T.accent} onPress={() => onDelete(program)} /></View> : null}
+        {program && onDelete ? <View style={{ marginTop: 20, flexDirection: 'row' }}><Big title="Supprimer le programme" color={T.accent} onPress={() => remove(program)} /></View> : null}
       </ScrollView>
 
       <View style={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12 + bottom, borderTopWidth: 1, borderTopColor: T.line }}>
-        <Text style={{ fontSize: 15, color: errors.length ? T.accent : T.ink, marginBottom: 10, textAlign: 'center' }}>{missing || (hasDist(draft) ? `Environ ${Math.round(totalDur(draft) / 60)} min, selon ton allure` : `${durText(totalDur(draft))} au total`)}</Text>
+        <Text style={{ fontSize: 15, color: errors.length ? T.accent : T.ink, marginBottom: 10, textAlign: 'center' }}>{missing || (hasDist(draft) ? `Environ ${hm(totalDur(draft))}, selon ton allure` : `${durText(totalDur(draft))} au total`)}</Text>
         <Pressable
           accessibilityRole="button" accessibilityState={{ disabled: !!missing }} disabled={!!missing}
-          onPress={() => onSave({ ...draft, id: program?.id ?? uid() })}
+          onPress={() => onSave(draft)}
           style={({ pressed }) => ({ height: 52, borderRadius: 14, backgroundColor: missing ? T.line : T.accent, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
         >
           <Text style={{ fontSize: 17, fontWeight: '700', color: missing ? T.mut : '#fff' }}>Enregistrer le programme</Text>

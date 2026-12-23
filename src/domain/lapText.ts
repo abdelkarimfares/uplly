@@ -5,7 +5,7 @@
 //    • Récupération : 2 min, trot      (ou en distance : 400 m, 1,5 km)
 // 3. Retour au calme : 10 min, allure libre
 import { fmtDist, fmtPace, parseDist, parsePace } from './format';
-import { Block, KINDS, Kind, Step, estimate } from './program';
+import { Block, KINDS, Kind, Program, Step, estimate } from './program';
 
 export type LapError = { line: string; message: string };
 
@@ -14,8 +14,12 @@ export function durText(s: number) {
   return [h && `${h} h`, m && `${m} min`, x && `${x} s`].filter(Boolean).join(' ') || '0 s';
 }
 
-/** Remet l'allure la plus rapide en premier */
-export const norm = (x: Step): Step => (x.paceMin && x.paceMax && x.paceMin > x.paceMax ? { ...x, paceMin: x.paceMax, paceMax: x.paceMin } : x);
+/** Remet l'allure la plus rapide en premier. Une allure seule vaut pour les deux bornes. */
+export function norm(x: Step): Step {
+  const a = x.paceMin ?? x.paceMax, b = x.paceMax ?? x.paceMin;
+  if (!a || !b || (a === x.paceMin && b === x.paceMax && a <= b)) return x;
+  return { ...x, paceMin: Math.min(a, b), paceMax: Math.max(a, b) };
+}
 
 export function targetText(step: Step) {
   const x = norm(step);
@@ -46,7 +50,7 @@ function readDur(t: string) {
   if (c) return c[3] ? +c[1] * 3600 + +c[2] * 60 + +c[3] : +c[1] * 60 + +c[2];
   const m = t.match(/^(?:(\d+)\s*h(?:eures?)?)?\s*(?:(\d+)\s*(?:min(?:utes?)?|mn|m(?=\s*\d)|['’′]))?\s*(?:(\d+)\s*(?:s(?:ec(?:ondes?)?)?|["”″])?)?$/i);
   if (!m || !m.slice(1).some(Boolean)) return 0;
-  if (m[1] && !m[2] && m[3]) return +m[1] * 3600 + +m[3] * 60; // 1 h 10
+  if (m[1] && !m[2] && m[3] && !/\d\s*(s|["”″])/i.test(t)) return +m[1] * 3600 + +m[3] * 60; // 1 h 10
   if (!m[1] && !m[2] && !/\d\s*(s|["”″])/i.test(t)) return 0; // nombre sans unité
   return +(m[1] ?? 0) * 3600 + +(m[2] ?? 0) * 60 + +(m[3] ?? 0);
 }
@@ -56,7 +60,7 @@ function readStep(t: string): Step | string {
   if (!m) return 'Écris « Course : 8 min, 5:45–5:55/km »';
   const kind = WORDS.find(([r]) => r.test(plain(m[1])))?.[1];
   if (!kind) return `Étape « ${m[1]} » inconnue. Choix : ${Object.values(KINDS).map((k) => k.label).join(', ')}`;
-  const [d, ...rest] = m[2].split(/,(?!\d+\s*k?m\b)/).map((x) => x.trim());
+  const [d, ...rest] = m[2].split(/,(?!\d+\s*(?:k?m\b|kilom|m[eè]t))/).map((x) => x.trim());
   const meters = /[a-z]/i.test(d) ? parseDist(d) : undefined;
   if (meters !== undefined && meters < 20) return `« ${d} » veut dire ${meters} mètres, c’est trop court. Pour des minutes, écris « min »`;
   if (meters && meters > 100000) return 'Distance trop longue (100 km au plus)';
@@ -68,8 +72,11 @@ function readStep(t: string): Step | string {
     const p = r.match(/^(\d{1,2}[:'’]\d{2})(?:\s*(?:[–—-]|à)\s*(\d{1,2}[:'’]\d{2}))?\s*(?:min)?\s*(?:\/\s*km)?$/);
     if (p) {
       const a = parsePace(p[1].replace('’', "'")), b = p[2] ? parsePace(p[2].replace('’', "'")) : a;
-      if (a && b) { paceMin = Math.min(a, b); paceMax = Math.max(a, b); }
-    } else if (/^\d/.test(r)) return `« ${r} » n’est pas une allure. Exemple : 5:45–5:55/km`;
+      // Au-delà de 30:00/km ou de 59 secondes, l'allure ne pourrait pas être réécrite à l'identique
+      if (!a || !b || Math.max(a, b) > 1800 || /[:'’][6-9]/.test(r)) return `« ${r} » n’est pas une allure. Exemple : 5:45–5:55/km`;
+      paceMin = Math.min(a, b);
+      paceMax = Math.max(a, b);
+    } else if (/^\d+\s*($|[^\p{L}\s]|(min|km|m|s|h)\b)/iu.test(r)) return `« ${r} » n’est pas une allure. Exemple : 5:45–5:55/km`;
     else if (r) notes.push(r);
   }
   const note = notes.join(', ');
@@ -79,8 +86,9 @@ function readStep(t: string): Step | string {
 /** Lit le texte, même collé sur une seule ligne. Les lignes illisibles reviennent dans errors. */
 export function fromText(text: string): { blocks: Block[]; errors: LapError[] } {
   // Numéros collés dans une ligne : on ne coupe qu'au numéro attendu (1, 2, 3…)
-  let next = /^\s*1[.)]\s/.test(text) ? 1 : 2;
-  const cut = text.replace(/(^|\s)(\d+)[.)]\s+(?=\p{L})/gu, (all, _sp, n) => (+n === next ? (next++, `\n${n}. `) : all)).replace(/\s*[•●◦▪]\s*/g, '\n\t');
+  const t = text.normalize('NFC').replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(/[^\S\n\t]/g, ' ');
+  let next = /^\s*1[.)]\s/.test(t) ? 1 : 2;
+  const cut = t.replace(/(^|\s)(\d+)[.)]\s+(?=\p{L})/gu, (all, _sp, n) => (+n === next ? (next++, `\n${n}. `) : all)).replace(/\s*[•●◦▪‣⁃]\s*/g, '\n\t');
   const blocks: Block[] = [], errors: LapError[] = [];
   let open: Extract<Block, { type: 'repeat' }> | null = null;
   let openLine = '';
@@ -90,8 +98,8 @@ export function fromText(text: string): { blocks: Block[]; errors: LapError[] } 
   };
   for (const raw of cut.split('\n')) {
     if (!raw.trim()) continue;
-    const inner = /^(\t|\s{2,}|\s*[-*]\s)/.test(raw) && !/^\s*\d+[.)]\s/.test(raw);
-    const line = raw.trim().replace(/^(\d+[.)]|[-*])\s+/, '');
+    const inner = /^(\t|\s{2,}|\s*[-–—*]\s)/.test(raw) && !/^\s*\d+[.)]\s/.test(raw);
+    const line = raw.trim().replace(/^(\d+[.)]|[-–—*])\s+/, '');
     const r = plain(line).match(/^(?:repeter|repete|repetition)?\s*(\d+)\s*(?:fois|x|×)\s*:?$/);
     if (r) {
       close();
@@ -102,6 +110,7 @@ export function fromText(text: string): { blocks: Block[]; errors: LapError[] } 
       continue;
     }
     if (!inner) close();
+    if (/^repe(t|$)/.test(plain(line))) { errors.push({ line, message: 'Écris le nombre en chiffres. Exemple : Répéter 3 fois :' }); continue; }
     const x = readStep(line);
     if (typeof x === 'string') { errors.push({ line, message: x }); if (open && inner) openLine = line; }
     else if (open) (open as { steps: Step[] }).steps.push(x);
@@ -109,4 +118,20 @@ export function fromText(text: string): { blocks: Block[]; errors: LapError[] } 
   }
   close();
   return { blocks, errors };
+}
+
+/** Programme prêt à enregistrer : textes nettoyés, allures dans l'ordre. Garde les autres champs. */
+export function cleanProgram(p: Program): Program {
+  const step = (x: Step) => norm(x.note === undefined ? x : { ...x, note: x.note.trim() || undefined });
+  return {
+    ...p, name: p.name.trim(), goal: p.goal?.trim() || undefined,
+    after: (p.after ?? []).map((x) => x.trim()).filter(Boolean),
+    blocks: p.blocks.map((b) => (b.type === 'step' ? step(b) : { ...b, steps: b.steps.map(step) })),
+  };
+}
+
+/** Vrai si les deux programmes disent la même chose : rien à enregistrer */
+export function sameProgram(a: Program, b: Program) {
+  const key = (p: Program) => { const c = cleanProgram(p); return JSON.stringify([c.name, c.goal, c.after, toText(c.blocks)]); };
+  return key(a) === key(b);
 }

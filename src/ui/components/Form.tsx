@@ -50,7 +50,7 @@ export function Stepper({ label, value, step, min, max, format, parse, onChange 
     </Pressable>
   );
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flexGrow: 1, flexBasis: 136 }}>
       <Text style={{ fontSize: 14, color: T.mut, marginBottom: 6 }}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: T.line, backgroundColor: '#fff' }}>
         {btn(-1)}

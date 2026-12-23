@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { T } from '../theme';
+import { T } from '../../src/ui/theme';
 
 export type Tab = 'home' | 'prog' | 'hist' | 'goals';
 const LABEL: Record<Tab, string> = { home: 'Accueil', prog: 'Programmes', hist: 'Historique', goals: 'Objectifs' };
