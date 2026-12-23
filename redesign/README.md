@@ -3,6 +3,7 @@
 Les écrans redessinés, à côté de l'app actuelle. Rien ici n'est encore branché dans `App.tsx`.
 
 - `screens/Home.tsx` : accueil (calendrier vertical, résumé de la semaine, dernières séances)
+- `screens/Plan.tsx` : planifier, modifier ou supprimer une séance (programme, jour, heure, répétition)
 - `components/` : les morceaux de l'écran et la barre du bas
 - `mapStyle.ts` : couleurs des cartes et du tracé
 - `theme.ts` : couleurs ; `lib.ts` : calculs ; `sample.ts` : données d'exemple
@@ -18,5 +19,5 @@ Pour l'essayer sur un téléphone, remplace dans `index.ts` `import App from './
 
 ## À prévoir pour le brancher
 
-- Enregistrer les séances prévues (`Planned` dans `lib.ts`) dans `src/store.ts`, et un écran « Planifier une séance ».
+- Enregistrer les séances prévues (`Planned` dans `lib.ts`) dans `src/store.ts`. L'aperçu les garde seulement en mémoire.
 - L'alerte s'affiche quand on ouvre l'app. Un rappel téléphone verrouillé demande `expo-notifications`.

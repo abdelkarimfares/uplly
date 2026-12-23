@@ -1,23 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import TabBar from './components/TabBar';
+import { Planned } from './lib';
 import { sample } from './sample';
 import Home from './screens/Home';
+import Plan from './screens/Plan';
 
 const soon = () => Alert.alert('Aperçu', 'Cette action sera branchée plus tard.');
 
-function Screen() {
+function Screens({ now, data }: { now: number; data: ReturnType<typeof sample> }) {
   const ins = useSafeAreaInsets();
+  const [planned, setPlanned] = useState(data.planned); // gardé en mémoire seulement
+  const [plan, setPlan] = useState<{ editing?: Planned } | null>(null);
+  const close = () => setPlan(null);
+  const without = (l: Planned[]) => planned.filter((p) => !l.some((x) => x.id === p.id));
+
   return (
     <View style={{ flex: 1, backgroundColor: '#fff', paddingTop: ins.top }}>
-      <Home {...sample(Date.now())} onStart={soon} onOpenSession={soon} onOpenPlanned={soon} onPlan={soon} onHistory={soon} />
-      <TabBar tab="home" onTab={soon} onRun={soon} bottom={ins.bottom} />
+      {plan ? (
+        <Plan
+          {...{ now, planned }}
+          programs={data.programs}
+          editing={plan.editing}
+          bottom={ins.bottom}
+          onClose={close}
+          onSave={(l) => { setPlanned([...without(l), ...l]); close(); }}
+          onDelete={(p) => { setPlanned(without([p])); close(); }}
+        />
+      ) : (
+        <>
+          <Home {...data} {...{ now, planned }} onStart={soon} onOpenSession={soon} onHistory={soon} onOpenPlanned={(editing) => setPlan({ editing })} onPlan={() => setPlan({})} />
+          <TabBar tab="home" onTab={soon} onRun={soon} bottom={ins.bottom} />
+        </>
+      )}
     </View>
   );
 }
 
 /** Voir la nouvelle interface sur un téléphone avec des données d'exemple */
-export default function Preview() {
-  return <SafeAreaProvider><Screen /></SafeAreaProvider>;
+export default function Preview({ now, data }: { now?: number; data?: ReturnType<typeof sample> }) {
+  const [t] = useState(() => now ?? Date.now());
+  const [d] = useState(() => data ?? sample(t));
+  return <SafeAreaProvider><Screens now={t} data={d} /></SafeAreaProvider>;
 }
