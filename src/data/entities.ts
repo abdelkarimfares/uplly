@@ -1,6 +1,6 @@
 // Entités : une par table, propriétés = colonnes. Elles ne sortent pas de src/data ;
-// les repositories les convertissent vers les types de src/domain/model.ts.
-import { Kind } from '../domain/model';
+// les repositories les convertissent vers les types de src/domain.
+import { Kind } from '../domain';
 
 export type ProgramEntity = { id: string; position: number; name: string; goal: string | null; alt_program_id: string | null };
 export type ProgramBlockEntity = { id: number; program_id: string; position: number; type: 'step' | 'repeat'; times: number };
@@ -9,6 +9,7 @@ export type ProgramStepEntity = {
   position: number;
   kind: Kind;
   duration_s: number;
+  distance_m: number | null; // étape en distance
   pace_min_s: number | null;
   pace_max_s: number | null;
   note: string | null;
@@ -60,6 +61,7 @@ export type ActiveRunStepEntity = {
   rep: number | null;
   rep_count: number | null;
   duration_s: number;
+  distance_m: number | null; // étape en distance
   pace_min_s: number | null;
   pace_max_s: number | null;
   note: string | null;

@@ -1,4 +1,4 @@
-import { DEFAULT_GOALS, DEFAULT_SETTINGS, Goals, Settings } from '../../domain/model';
+import { DEFAULT_GOALS, DEFAULT_SETTINGS, Goals, Settings } from '../../domain';
 import { SqlExecutor } from '../db/executor';
 import { GoalsEntity, SettingsEntity } from '../entities';
 

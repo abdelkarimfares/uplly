@@ -1,4 +1,4 @@
-# Compile l'app iOS sur une machine macOS de GitHub et publie Allure.ipa (non signé)
+# Compile l'app iOS sur une machine macOS de GitHub et publie Uplly.ipa (non signé)
 # dans l'onglet « Releases ». SideStore / AltStore la signent avec ton identifiant Apple.
 name: Build iOS
 
@@ -37,8 +37,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild \
-            -workspace ios/Allure.xcworkspace \
-            -scheme Allure \
+            -workspace ios/Uplly.xcworkspace \
+            -scheme Uplly \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
@@ -46,23 +46,23 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tail -n 60
 
-      - name: Créer Allure.ipa
+      - name: Créer Uplly.ipa
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/Allure.app Payload/
-          zip -qr Allure.ipa Payload
-          ls -lh Allure.ipa
+          cp -R build/Build/Products/Release-iphoneos/Uplly.app Payload/
+          zip -qr Uplly.ipa Payload
+          ls -lh Uplly.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Allure-ipa
-          path: Allure.ipa
+          name: Uplly-ipa
+          path: Uplly.ipa
 
       - name: Publier dans Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" Allure.ipa \
-            --title "Allure (build ${{ github.run_number }})" \
-            --notes "Télécharge Allure.ipa depuis ton iPhone, puis ouvre-le avec SideStore."
+          gh release create "$TAG" Uplly.ipa \
+            --title "Uplly (build ${{ github.run_number }})" \
+            --notes "Télécharge Uplly.ipa depuis ton iPhone, puis ouvre-le avec SideStore."

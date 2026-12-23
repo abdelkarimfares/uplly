@@ -1,4 +1,4 @@
-import { Block, Program, Step } from '../../domain/model';
+import { Block, Program, Step } from '../../domain';
 import { SqlExecutor, insertMany } from '../db/executor';
 import { ProgramBlockEntity, ProgramEntity, ProgramExerciseEntity, ProgramStepEntity } from '../entities';
 import { groupBy } from './groupBy';
@@ -7,6 +7,7 @@ const toStep = (e: ProgramStepEntity): Step => ({
   type: 'step',
   kind: e.kind,
   dur: e.duration_s,
+  meters: e.distance_m ?? undefined,
   paceMin: e.pace_min_s ?? undefined,
   paceMax: e.pace_max_s ?? undefined,
   note: e.note ?? undefined,
@@ -52,12 +53,13 @@ export async function saveProgram(db: SqlExecutor, p: Program) {
     await insertMany<ProgramStepEntity>(
       db,
       'program_steps',
-      ['block_id', 'position', 'kind', 'duration_s', 'pace_min_s', 'pace_max_s', 'note'],
+      ['block_id', 'position', 'kind', 'duration_s', 'distance_m', 'pace_min_s', 'pace_max_s', 'note'],
       (b.type === 'repeat' ? b.steps : [b]).map((s, i) => ({
         block_id: lastInsertRowId,
         position: i,
         kind: s.kind,
         duration_s: s.dur,
+        distance_m: s.meters ?? null,
         pace_min_s: s.paceMin ?? null,
         pace_max_s: s.paceMax ?? null,
         note: s.note ?? null,

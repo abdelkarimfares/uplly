@@ -1,33 +1,36 @@
-# Allure
+# Uplly
 
-App de course iPhone (React Native, Expo SDK 58), hors ligne, sans compte ni serveur. Code, commentaires et textes en français.
-
-## Commandes
-
-- `npm run typecheck` : TypeScript
-- `npm test` : couche de données, sur le SQLite intégré à Node (≥ 22.13)
-- `npx expo export --platform ios --output-dir /tmp/allure` : vérifie que le bundle iOS se construit
-
-expo-sqlite est un module natif : l'app se teste sur iPhone via l'IPA du workflow **Build iOS**. Un push sur `main` compile et publie une release.
+App de course à pied pour iPhone (Expo SDK 58, React Native, TypeScript). Textes de l'app en français, tutoiement.
 
 ## Architecture
 
-Les dépendances vont dans un seul sens : `écrans → store / tracker → data → domain`.
+L'interface se reconstruit en couches. Déjà en place : la création de programme (`src/ui/screens/ProgramEditor.tsx`), ouverte par un bouton provisoire dans `App.tsx`. L'éditeur sait aussi modifier et supprimer (`program`, `onDelete`), à brancher avec l'écran Programmes.
 
-| Dossier | Rôle | Règle |
-| --- | --- | --- |
-| `src/domain/model.ts` | Types métier, calculs, formats | N'importe rien |
-| `src/data/entities.ts` | Une entité par table, propriétés = colonnes | Ne sort pas de `src/data` |
-| `src/data/repositories/` | SQL et conversion entité ↔ domaine | Seul endroit avec des requêtes métier ; reçoit la connexion en paramètre |
-| `src/data/db/` | Connexion, transactions, migrations | `connection.ts` est le seul fichier qui importe expo-sqlite |
-| `src/data/storage.ts` | Façade : une méthode = une transaction | Seule porte d'entrée, via `import { storage } from './data'` |
-| `src/store.ts` | État affiché par les écrans | Écrit en base **puis** met à jour la mémoire |
-| `src/tracker.ts` | GPS en arrière-plan et course en cours | |
-| `src/screens/`, `src/ui.tsx` | Interface | Passent par `store` ou `tracker`, jamais par `data` |
+| Dossier | Rôle | Peut importer |
+|---|---|---|
+| `src/domain/` | Règles de l'app en TypeScript pur : programmes, séances, calendrier, formats, moteur de course (`run.ts`) | rien d'autre que `domain` |
+| `src/data/` | Données enregistrées dans SQLite, voir plus bas | `domain` |
+| `src/services/` | Le téléphone : `gps.ts`, `voice.ts`, et `tracker.ts` qui relie le moteur au GPS, à la voix et à la sauvegarde | `domain`, `data` |
+| `src/ui/` | `App.tsx`, puis `theme.ts`, `components/`, `screens/` | tout |
+
+- Jamais de `react`, `expo` ou SQL dans `src/domain`. L'heure (`now`) et la voix (`say`) y arrivent en paramètre.
+- Un écran affiche et appelle ; il ne calcule pas. Un calcul nouveau va dans `src/domain`.
+- Les écrans reçoivent leurs données en props. `App.tsx` les relie à `store` et à `tracker`.
+- Importer le domaine par `src/domain` (son `index.ts`), pas fichier par fichier.
+- `redesign/` est la **maquette** des écrans pas encore construits ; elle importe le thème et les composants déjà déplacés dans `src/ui/`. Pour construire un écran, déplacer (`git mv`) ses fichiers vers `src/ui/`, sans en garder deux copies.
+- L'ancienne interface est dans l'historique Git, commit `9feb2e4` (`git show 9feb2e4:src/screens/Run.tsx`).
 
 ## Base de données : SQLite (`allure.db`)
 
-**Règle : pas de JSON en base.** Chaque donnée a sa colonne, chaque liste a sa table fille avec une colonne `position`. Le JSON ne sert qu'au fichier de sauvegarde exporté par l'utilisateur, dont le format (`Backup`) doit rester relisible.
+| Fichier | Rôle |
+|---|---|
+| `store.ts` | État affiché par les écrans : écrit en base, **puis** met à jour la mémoire |
+| `storage.ts` | Façade : une méthode = une transaction. Seule porte d'entrée (`import { storage } from '../data'`), réservée à `store.ts` et `services/tracker.ts` |
+| `repositories/` | SQL et conversion entité ↔ domaine. Seul endroit avec des requêtes métier ; reçoit la connexion en paramètre |
+| `entities.ts` | Une entité par table, propriétés = colonnes. Ne sort pas de `src/data` |
+| `db/` | Connexion, transactions, migrations. `connection.ts` est le seul fichier qui importe expo-sqlite |
+
+**Règle : pas de JSON en base.** Chaque donnée a sa colonne, chaque liste a sa table fille avec une colonne `position`. Le JSON ne sert qu'au fichier de sauvegarde exporté, dont le format (`Backup`) doit rester relisible.
 
 - `programs` → `program_blocks` → `program_steps`, et `program_exercises`
 - `sessions` → `session_steps`, `session_km_splits`, `session_track_points`
@@ -38,12 +41,13 @@ Unités dans le nom des colonnes : `_s` secondes (allures en s/km), `_m` mètres
 
 À savoir :
 
+- **Étape en distance** : `distance_m` rempli, et `duration_s` n'est alors qu'une estimation.
 - **Course en cours** : sa ligne `sessions` existe dès le départ et se remplit toutes les 15 s. Tant que `active_run` la désigne, elle est exclue de l'historique. Terminer supprime `active_run` ; abandonner supprime la séance.
 - **`sessions.program_id` n'est pas une clé étrangère** : l'historique survit à la suppression d'un programme.
 - **Trace GPS** : volumineuse, chargée seulement pour l'export et la reprise d'une course (`RecordedSession`, contre `Session` ailleurs).
 - **Pas de `INSERT OR REPLACE` sur une table parente** : il déclenche les `ON DELETE`. Utiliser `ON CONFLICT DO UPDATE`.
 - **Ne pas appeler `storage` dans une transaction** : la file d'attente se bloquerait. Dans `src/data`, composer les repositories avec le `db` reçu.
-- **Erreurs** : ne pas les masquer. Dans les écrans, entourer les écritures avec `attempt()` (`src/ui.tsx`).
+- **Erreurs** : ne pas les masquer. Une écriture ratée rejette sa promesse : l'écran le dit et garde la saisie. Une lecture ratée au démarrage met `failed` à vrai.
 
 ### Modifier le schéma
 
@@ -54,3 +58,49 @@ Unités dans le nom des colonnes : `_s` secondes (allures en s/km), `_m` mètres
 ### Données d'avant SQLite
 
 `src/data/legacyImport.ts` reprend une seule fois, à la création de la base, l'ancien JSON d'AsyncStorage. C'est le seul usage restant d'AsyncStorage : ne rien y écrire.
+
+## Design à respecter
+
+Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessiner ou modifier un écran.
+
+**Couleurs** : toujours celles de `src/ui/theme.ts` (`T`).
+- Fond blanc, sections séparées par une bande `T.band` de 8 px. Pas de cartes à bordure empilées.
+- `T.accent` (rouge) : action principale, liens, prochaine séance, élément choisi dans une liste de programmes ou un calendrier. Un seul grand aplat rouge à la fois, en plus du bouton principal.
+- `T.ink` (noir) : choix actif dans un groupe d'options (`Choices`). `T.good` (vert) : séance terminée seulement.
+- Couleurs des étapes : `KIND_COLOR` dans `src/ui/theme.ts`. L'orange du tracé est réservé aux cartes.
+
+**Texte** : police du système. Titre d'écran 27/800, titre de section 18 à 20/800, texte 15 à 16, rien sous 12 (sauf la mention des cartes, 10). `tabular-nums` pour les chiffres. Pas de majuscules espacées ni d'emoji.
+
+**Mise en page** : marge `GUTTER` (20). Coins 12 à 16. Zones à toucher de 44 px au moins (40 pour les puces). Doit rester lisible à 320 px de large.
+
+**Écrans de saisie** : « Annuler » en haut à gauche, puis le titre. En bas, une barre fixe avec une phrase qui résume le choix ou dit ce qui manque, et un seul bouton rouge.
+
+**Écrans de saisie, sortie** : demander confirmation avant de supprimer, et avant de quitter avec des changements non enregistrés (`sameProgram` pour un programme).
+
+**Composants à réutiliser**, dans `src/ui/components/` :
+- `Form` (`Title`, `Choices`, `Input`, `Stepper`), `StepRow` (`Act` pour un lien d'action)
+- `Profile` : le dessin d'une séance, à montrer partout où un programme apparaît
+
+Encore dans `redesign/components/` :
+- `MonthGrid`, `TabBar`
+- `RunMap` : toute carte de course. Tracé orange à bord blanc, départ vert, arrivée à damier ; style dans `mapStyle.ts`. Garder la mention OpenStreetMap.
+- `Activity`, `Performance`, `Calendar` : blocs de l'accueil
+
+**Toujours prévoir** : l'état vide, les libellés d'accessibilité, et un message qui dit comment corriger une erreur.
+
+## Règles du produit
+
+- Le nom de l'app est **Uplly**. « Allure » dans les textes veut dire le rythme (min/km) : ne pas le remplacer.
+- Ne pas changer `com.allure.running`, les clés `allure.*`, la base `allure.db` ni la tâche `allure-location` : cela ferait perdre les données des utilisateurs.
+- Une étape se termine au temps (`dur`) ou à la distance (`meters`). Avec `meters`, `dur` est une estimation : passer par `estimate()` après chaque changement.
+- Format des séances en texte : `src/domain/lapText.ts`. Une séance écrite puis relue doit rester identique.
+- Les anciens programmes et les anciennes sauvegardes doivent toujours s'ouvrir.
+- Le dépôt est public : jamais de vrai tracé GPS ni d'adresse dans les exemples.
+
+## Vérifier
+
+- `npm run typecheck` après chaque changement.
+- `npm test` : la couche de données, sur le SQLite intégré à Node (22.13 ou plus).
+- `npx expo export --platform ios --output-dir /tmp/uplly` : le bundle iOS se construit.
+- Pour un écran : faire un rendu à 390 et 320 px, le regarder, puis mettre à jour l'image dans `redesign/previews/`.
+- Expo Go ne marche pas (MapLibre et expo-sqlite sont natifs). L'app se compile avec l'action GitHub **Build iOS**, lancée à chaque envoi sur `main`.

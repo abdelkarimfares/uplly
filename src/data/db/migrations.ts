@@ -126,6 +126,11 @@ export const MIGRATIONS: string[] = [
     pace_alerts INTEGER NOT NULL CHECK (pace_alerts IN (0, 1))
   );
   `,
+  // Étapes qui se terminent à une distance. NULL = au temps ; sinon duration_s est une estimation.
+  `
+  ALTER TABLE program_steps ADD COLUMN distance_m REAL;
+  ALTER TABLE active_run_steps ADD COLUMN distance_m REAL;
+  `,
 ];
 
 // Migrations et données initiales sont validées ensemble : un arrêt en plein milieu

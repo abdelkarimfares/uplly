@@ -6,7 +6,7 @@ import { SqlExecutor, createTransactionQueue } from '../src/data/db/executor';
 import { MIGRATIONS, initialize } from '../src/data/db/migrations';
 import { seedFrom } from '../src/data/legacyImport';
 import { createStorage } from '../src/data/storage';
-import { DEFAULT_GOALS, DEFAULT_PROGRAMS, DEFAULT_SETTINGS, Program, RecordedSession, Run, flatten } from '../src/domain/model';
+import { DEFAULT_GOALS, DEFAULT_PROGRAMS, DEFAULT_SETTINGS, Program, RecordedSession, Run, addPoint, endRun, estimate, flatten, newRun, st, tickRun } from '../src/domain';
 
 // Même interface qu'expo-sqlite, sur le SQLite intégré à Node
 function nodeExecutor(raw: DatabaseSync): SqlExecutor {
@@ -165,4 +165,65 @@ test('appels simultanés : les transactions passent une par une', async () => {
   const { programs, goals } = await storage.loadAll();
   assert.equal(programs.length, 14);
   same(goals, { weeklyKm: 10 });
+});
+
+const track400: Program = {
+  id: 'p-400', name: '10 × 400 m',
+  blocks: [
+    estimate({ ...st('wu', 1), meters: 1500 }),
+    { type: 'repeat', times: 10, steps: [estimate({ ...st('run', 1, 290, 300), meters: 400 }), st('rec', 120, undefined, undefined, 'Trot')] },
+  ],
+  after: ['Étirements'],
+};
+
+test('étapes en distance : programme, sauvegarde, reprise AsyncStorage et course en cours', async () => {
+  const { sessionId, ...oldRun } = run(track400);
+  const { storage } = await setup({ 'allure.programs': [track400], 'allure.activeRun': oldRun });
+  same((await storage.loadAll()).programs, [track400]);
+  same((await storage.loadRun())!.steps, flatten(track400));
+  const target = await setup();
+  await target.storage.restoreBackup(plain(await storage.exportBackup()));
+  same((await target.storage.loadAll()).programs, [track400]);
+  await target.storage.saveProgram({ ...track400, name: 'Modifié' });
+  same((await target.storage.loadAll()).programs, [{ ...track400, name: 'Modifié' }]);
+});
+
+test('base créée par la version 1 : mise à niveau sans perte', async () => {
+  const raw = new DatabaseSync(':memory:');
+  const db = nodeExecutor(raw);
+  raw.exec(MIGRATIONS[0]);
+  raw.exec(`PRAGMA user_version = 1;
+    INSERT INTO programs (id, position, name) VALUES ('v1', 0, 'Ancien');
+    INSERT INTO program_blocks (id, program_id, position, type) VALUES (1, 'v1', 0, 'step');
+    INSERT INTO program_steps (block_id, position, kind, duration_s) VALUES (1, 0, 'run', 480);
+    INSERT INTO sessions VALUES ('s1', 'v1', 'Ancien', 1000, 480, 1400);`);
+  await initialize(db, () => assert.fail('données initiales réinstallées'));
+  const storage = createStorage(createTransactionQueue(async () => db));
+  const before = await storage.loadAll();
+  same(before.programs, [{ id: 'v1', name: 'Ancien', blocks: [st('run', 480)] }]);
+  assert.equal(before.sessions.length, 1);
+  await storage.saveProgram(track400);
+  same((await storage.loadAll()).programs[1], track400);
+});
+
+test('course complète avec le moteur : la séance finale est celle de la base', async () => {
+  const { storage } = await setup();
+  const mute = () => {};
+  const r = newRun(track400, 0, mute);
+  await storage.beginRun(r, 0);
+  // 3 m/s vers le nord, une position par seconde
+  for (let i = 0; i <= 700; i++) {
+    addPoint(r, { lat: 33.6 + (i * 3) / 111195, lon: -7.6, t: i * 1000, accuracy: 5 }, mute);
+    tickRun(r, i * 1000, false, mute);
+    if (i % 100 === 0) await storage.saveRunProgress(r, i);
+  }
+  assert.ok(r.stepIdx >= 2, 'les étapes en distance avancent');
+  same((await storage.loadRun())!.steps[1].meters, 400);
+  const before = plain(r);
+  const recorded = endRun(r, 700_000);
+  same(r, before); // une écriture ratée laisse la course intacte
+  await storage.completeRun(recorded);
+  assert.equal(recorded.id, r.sessionId);
+  same((await storage.exportBackup()).sessions, [recorded]);
+  assert.equal(await storage.loadRun(), null);
 });

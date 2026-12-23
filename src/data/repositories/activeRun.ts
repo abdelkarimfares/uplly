@@ -1,4 +1,4 @@
-import { KINDS, RecordedSession, Run } from '../../domain/model';
+import { KINDS, RecordedSession, Run } from '../../domain';
 import { SqlExecutor, insertMany } from '../db/executor';
 import { ActiveRunEntity, ActiveRunStepEntity, SessionEntity } from '../entities';
 import { appendSessionDetails, deleteSession, getSessionDetails, saveSession, saveSessionHeader } from './sessions';
@@ -37,7 +37,7 @@ export async function beginRun(db: SqlExecutor, r: Run, elapsedSec: number) {
   await insertMany<ActiveRunStepEntity>(
     db,
     'active_run_steps',
-    ['run_id', 'position', 'kind', 'rep', 'rep_count', 'duration_s', 'pace_min_s', 'pace_max_s', 'note'],
+    ['run_id', 'position', 'kind', 'rep', 'rep_count', 'duration_s', 'distance_m', 'pace_min_s', 'pace_max_s', 'note'],
     r.steps.map((s, position) => ({
       run_id: 1,
       position,
@@ -45,6 +45,7 @@ export async function beginRun(db: SqlExecutor, r: Run, elapsedSec: number) {
       rep: s.rep ?? null,
       rep_count: s.of ?? null,
       duration_s: s.dur,
+      distance_m: s.meters ?? null,
       pace_min_s: s.paceMin ?? null,
       pace_max_s: s.paceMax ?? null,
       note: s.note ?? null,
@@ -81,6 +82,7 @@ export async function loadRun(db: SqlExecutor): Promise<Run | null> {
       rep: s.rep ?? undefined,
       of: s.rep_count ?? undefined,
       dur: s.duration_s,
+      meters: s.distance_m ?? undefined,
       paceMin: s.pace_min_s ?? undefined,
       paceMax: s.pace_max_s ?? undefined,
       note: s.note ?? undefined,

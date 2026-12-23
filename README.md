@@ -1,10 +1,12 @@
-# Allure : ton app de course (iPhone)
+# Uplly : ton app de course (iPhone)
 
-Allure suit tes programmes d'entraînement au GPS, même téléphone verrouillé. Elle t'annonce les étapes et ton allure à la voix, puis garde l'historique avec des rapports détaillés et tes objectifs.
+Uplly suit tes programmes d'entraînement au GPS, même téléphone verrouillé. Elle t'annonce les étapes et ton allure à la voix, puis garde l'historique avec des rapports détaillés et tes objectifs.
+
+> **En reconstruction.** L'interface est refaite sur une nouvelle architecture : pour l'instant l'app n'affiche que son nom. La liste ci-dessous décrit ce qu'elle fera à nouveau.
 
 ## Ce que fait l'app
 
-- **Programmes** : tes 3 séances (fractionné 10 × 1 min, foulée et gainage, seuil 3 × 8 min) plus « 30 min faciles », déjà chargées. Tu peux créer ou modifier tes programmes : étapes, répétitions, allures cibles, exercices d'après-course.
+- **Programmes** : tes 3 séances (fractionné 10 × 1 min, foulée et gainage, seuil 3 × 8 min) plus « 30 min faciles », déjà chargées. Tu peux créer ou modifier tes programmes : étapes en temps ou en distance, répétitions, allures cibles, exercices d'après-course.
 - **Suivi en course** : GPS en arrière-plan, compte à rebours par étape, allure actuelle avec verdict (« dans la cible », « trop rapide », « trop lent »), distance et temps. La voix annonce chaque étape, prévient 10 s avant la fin et donne ton allure chaque minute.
 - **Rapports** : détail par étape avec la cible respectée ou non, allure par kilomètre, comparaison étape par étape avec la séance précédente du même programme, courbe de progression.
 - **Objectifs** : km par semaine, séances par semaine, allure seuil visée.
@@ -16,27 +18,27 @@ Il te faut un compte GitHub gratuit, un PC Windows (pour la première installati
 
 ### 1. Mettre le projet sur GitHub
 
-1. Crée un compte sur github.com, puis un nouveau dépôt (bouton **New**), par exemple `allure`.
+1. Crée un compte sur github.com, puis un nouveau dépôt (bouton **New**), par exemple `uplly`.
    - **Public** : compilations illimitées.
    - **Privé** : environ 10 compilations par mois gratuites (les minutes macOS comptent ×10).
-2. Dans le dépôt, clique sur **uploading an existing file** et glisse tout le contenu du dossier `allure`, y compris le dossier caché `.github`. Le plus simple est d'utiliser **GitHub Desktop** sur ton PC, qui envoie aussi les dossiers cachés.
+2. Dans le dépôt, clique sur **uploading an existing file** et glisse tout le contenu du dossier `uplly`, y compris le dossier caché `.github`. Le plus simple est d'utiliser **GitHub Desktop** sur ton PC, qui envoie aussi les dossiers cachés.
 3. Valide (**Commit**) sur la branche `main`.
 
 ### 2. Compiler l'app
 
 1. Onglet **Actions**, puis **Build iOS**, puis **Run workflow**. La compilation se lance aussi à chaque envoi sur `main`.
 2. Attends 15 à 25 min, jusqu'à la coche verte.
-3. Onglet **Releases** : télécharge **Allure.ipa** depuis ton iPhone. Il arrive dans l'app Fichiers.
+3. Onglet **Releases** : télécharge **Uplly.ipa** depuis ton iPhone. Il arrive dans l'app Fichiers.
 
 ### 3. Installer avec SideStore
 
 1. Installe SideStore en suivant le guide officiel : https://docs.sidestore.io. La première fois, il faut le PC et un câble.
-2. Dans SideStore, onglet **My Apps**, appuie sur **+** et choisis `Allure.ipa`.
+2. Dans SideStore, onglet **My Apps**, appuie sur **+** et choisis `Uplly.ipa`.
 3. Si iOS le demande : **Réglages › Général › VPN et gestion de l'appareil** pour faire confiance à ton identifiant, et **Réglages › Confidentialité › Mode développeur** pour l'activer.
 
 ### 4. Premier lancement
 
-- Au premier départ, autorise la position, puis choisis **Toujours** quand iOS le propose. C'est indispensable pour le suivi écran verrouillé. Tu peux aussi le régler dans **Réglages › Allure › Position › Toujours**, avec **Position exacte** activée.
+- Au premier départ, autorise la position, puis choisis **Toujours** quand iOS le propose. C'est indispensable pour le suivi écran verrouillé. Tu peux aussi le régler dans **Réglages › Uplly › Position › Toujours**, avec **Position exacte** activée.
 - Une flèche bleue dans la barre d'état indique que le GPS tourne.
 
 ### Tous les 7 jours
@@ -53,10 +55,11 @@ Avec un identifiant Apple gratuit, l'app expire au bout de 7 jours. Ouvre SideSt
 
 Le code est en React Native (Expo SDK 58) :
 
-- `src/tracker.ts` : suivi GPS et logique des étapes
-- `src/domain/model.ts` : programmes par défaut et calculs
+- `src/domain/` : règles et calculs, sans dépendance au téléphone
 - `src/data/` : base de données SQLite (tables, requêtes, migrations)
-- `src/screens/` : les écrans
+- `src/services/` : GPS, voix, course en cours
+- `src/ui/` : l'interface
+- `redesign/` : la maquette des nouveaux écrans
 
 L'architecture et les règles de la base sont décrites dans `CLAUDE.md`.
 

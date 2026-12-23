@@ -1,6 +1,6 @@
 // Premier lancement avec SQLite : reprend les données que l'app stockait en JSON dans
 // AsyncStorage, ou installe les valeurs par défaut. Les anciennes clés sont lues, jamais modifiées.
-import { DEFAULT_GOALS, DEFAULT_PROGRAMS, DEFAULT_SETTINGS, RecordedSession, Run, uid } from '../domain/model';
+import { DEFAULT_GOALS, DEFAULT_PROGRAMS, DEFAULT_SETTINGS, RecordedSession, Run, uid } from '../domain';
 import { SqlExecutor } from './db/executor';
 import { beginRun } from './repositories/activeRun';
 import { saveGoals, saveSettings } from './repositories/preferences';

@@ -1,6 +1,6 @@
 // Point d'entrée unique de la persistance pour le reste de l'app.
 // Chaque méthode est une transaction : tout est écrit, ou rien.
-import { Backup, Goals, Program, RecordedSession, Run, Settings } from '../domain/model';
+import { Backup, Goals, Program, RecordedSession, Run, Settings } from '../domain';
 import { Transaction } from './db/executor';
 import * as activeRun from './repositories/activeRun';
 import * as preferences from './repositories/preferences';

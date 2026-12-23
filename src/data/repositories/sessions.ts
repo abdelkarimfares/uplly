@@ -1,4 +1,4 @@
-import { KINDS, LatLon, RecordedSession, Session, StepResult } from '../../domain/model';
+import { KINDS, LatLon, RecordedSession, Session, StepResult } from '../../domain';
 import { SqlExecutor, insertMany } from '../db/executor';
 import { SessionEntity, SessionKmSplitEntity, SessionStepEntity, SessionTrackPointEntity } from '../entities';
 import { groupBy } from './groupBy';
