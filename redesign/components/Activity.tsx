@@ -4,7 +4,7 @@ import { Session, fmtDur, fmtPace } from '../../src/model';
 import { hour, km2, pace, relDay, workPace } from '../lib';
 import { GUTTER, T } from '../theme';
 import { Figure } from './Performance';
-import Route from './Route';
+import RunMap from './RunMap';
 
 /** Une séance terminée, dans le fil de l'accueil */
 export default function Activity({ session: x, now, onPress }: { session: Session; now: number; onPress: () => void }) {
@@ -19,7 +19,7 @@ export default function Activity({ session: x, now, onPress }: { session: Sessio
         <Figure label="Temps" value={fmtDur(x.time)} />
         <Figure label={wp ? 'Allure des blocs' : 'Allure moyenne'} value={`${fmtPace(wp ?? pace(x))} /km`} />
       </View>
-      {x.track.length > 1 ? <Route track={x.track} /> : null}
+      {x.track.length > 1 ? <RunMap track={x.track} /> : null}
     </Pressable>
   );
 }

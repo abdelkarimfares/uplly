@@ -7,7 +7,6 @@ export const T = {
   line: '#DFE2E4',
   accent: '#C4321F',
   accentSoft: '#EBB9B1',
-  route: '#E4EBE6', // fond du tracé GPS
   good: '#22766B',
 };
 

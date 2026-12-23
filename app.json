@@ -25,7 +25,8 @@
           "locationWhenInUsePermission": "Uplly utilise ta position pour mesurer distance et allure pendant la course.",
           "isIosBackgroundLocationEnabled": true
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ]
   }
 }
