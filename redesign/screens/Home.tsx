@@ -1,10 +1,9 @@
 import React from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Goals, Program, Session } from '../../src/model';
+import { Goals, Planned, Program, Session, longDate } from '../../src/domain';
 import Activity from '../components/Activity';
 import Calendar, { Link } from '../components/Calendar';
 import Performance from '../components/Performance';
-import { Planned, longDate } from '../lib';
 import { GUTTER, T } from '../theme';
 
 export type HomeProps = {

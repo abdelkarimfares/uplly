@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Program, uid } from '../../src/model';
+import { Planned, Program, addDays, byId, dayStart, hour, progDur, relDay, sameDay, uid } from '../../src/domain';
 import { Choices, Title } from '../components/Form';
 import MonthGrid from '../components/MonthGrid';
 import Profile from '../components/Profile';
 import { Act } from '../components/StepRow';
-import { Planned, addDays, byId, dayStart, hour, progDur, relDay, sameDay } from '../lib';
 import { GUTTER, T } from '../theme';
 
 export type PlanProps = {

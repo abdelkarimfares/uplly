@@ -1,3 +1,5 @@
+import type { Kind } from '../src/domain';
+
 // Couleurs et styles de la nouvelle interface
 export const T = {
   bg: '#FFFFFF',
@@ -11,3 +13,6 @@ export const T = {
 };
 
 export const GUTTER = 20;
+
+/** Couleur de chaque type d'étape */
+export const KIND_COLOR: Record<Kind, string> = { wu: '#D98419', ez: '#2F8A7E', run: '#C4321F', stride: '#D23A24', rec: '#2B6CB0', walk: '#2B6CB0', cd: '#5F6E79' };

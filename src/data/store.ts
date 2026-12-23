@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
-import { DEFAULT_PROGRAMS, Goals, Program, Session, Settings } from './model';
+import { DEFAULT_PROGRAMS, Goals, Program, Session, Settings } from '../domain';
 
 type Data = { programs: Program[]; sessions: Session[]; goals: Goals; settings: Settings; ready: boolean };
 
@@ -14,6 +14,7 @@ let data: Data = {
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
+// Ne pas renommer ces clés : les données des utilisateurs y sont
 const KEYS = { programs: 'allure.programs', sessions: 'allure.sessions', goals: 'allure.goals', settings: 'allure.settings' } as const;
 
 export async function loadAll() {

@@ -2,6 +2,8 @@
 
 Uplly suit tes programmes d'entraînement au GPS, même téléphone verrouillé. Elle t'annonce les étapes et ton allure à la voix, puis garde l'historique avec des rapports détaillés et tes objectifs.
 
+> **En reconstruction.** L'interface est refaite sur une nouvelle architecture : pour l'instant l'app n'affiche que son nom. La liste ci-dessous décrit ce qu'elle fera à nouveau.
+
 ## Ce que fait l'app
 
 - **Programmes** : tes 3 séances (fractionné 10 × 1 min, foulée et gainage, seuil 3 × 8 min) plus « 30 min faciles », déjà chargées. Tu peux créer ou modifier tes programmes : étapes en temps ou en distance, répétitions, allures cibles, exercices d'après-course.
@@ -53,8 +55,10 @@ Avec un identifiant Apple gratuit, l'app expire au bout de 7 jours. Ouvre SideSt
 
 Le code est en React Native (Expo SDK 58) :
 
-- `src/tracker.ts` : suivi GPS et logique des étapes
-- `src/model.ts` : programmes par défaut et calculs
-- `src/screens/` : les écrans
+- `src/domain/` : règles et calculs, sans dépendance au téléphone
+- `src/data/` : données enregistrées
+- `src/services/` : GPS, voix, course en cours
+- `src/ui/` : l'interface
+- `redesign/` : la maquette des nouveaux écrans
 
 Chaque modification envoyée sur `main` recompile l'app.

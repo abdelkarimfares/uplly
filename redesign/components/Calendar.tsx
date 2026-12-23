@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Program, Session } from '../../src/model';
-import { Planned, addDays, byId, dayStart, hour, km1, progDur, relDay, sameDay, shortDay, upcoming } from '../lib';
+import { Planned, Program, Session, addDays, byId, dayStart, hour, km1, progDur, relDay, sameDay, shortDay, upcoming } from '../../src/domain';
 import { GUTTER, T } from '../theme';
 import Profile from './Profile';
 

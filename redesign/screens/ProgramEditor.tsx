@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Block, Program, Step, hasDist, totalDur, uid } from '../../src/model';
+import { Block, LapError, Program, Step, durText, fromText, hasDist, norm, toText, totalDur, uid } from '../../src/domain';
 import { Choices, Input, Title } from '../components/Form';
 import Profile from '../components/Profile';
 import StepRow, { Act, Tools } from '../components/StepRow';
-import { LapError, durText, fromText, norm, toText } from '../lapText';
 import { GUTTER, T } from '../theme';
 
 export type ProgramEditorProps = {

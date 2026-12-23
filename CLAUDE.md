@@ -2,22 +2,33 @@
 
 App de course à pied pour iPhone (Expo SDK 58, React Native, TypeScript). Textes de l'app en français, tutoiement.
 
-## Où est quoi
+## Architecture
 
-- `src/` : l'app actuelle. `App.tsx` n'utilise que ce dossier pour l'instant.
-- `redesign/` : la nouvelle interface, pas encore branchée. **Tout nouvel écran se fait ici**, dans `redesign/screens/`.
-- `src/model.ts` : types, calculs et formats, partagés par les deux. Ne pas les recopier.
-- `src/tracker.ts` : suivi GPS et passage d'une étape à l'autre.
+L'app repart de zéro côté interface : `src/ui/App.tsx` n'affiche que le nom. On la reconstruit en couches.
+
+| Dossier | Rôle | Peut importer |
+|---|---|---|
+| `src/domain/` | Règles de l'app en TypeScript pur : programmes, séances, calendrier, formats, moteur de course (`run.ts`) | rien d'autre que `domain` |
+| `src/data/` | Données enregistrées (AsyncStorage) : `store.ts`, `activeRun.ts` | `domain` |
+| `src/services/` | Le téléphone : `gps.ts`, `voice.ts`, et `tracker.ts` qui relie le moteur au GPS, à la voix et à la sauvegarde | `domain`, `data` |
+| `src/ui/` | `App.tsx`, puis `theme.ts`, `components/`, `screens/` | tout |
+
+- Jamais de `react`, `expo` ou AsyncStorage dans `src/domain`. L'heure (`now`) et la voix (`say`) y arrivent en paramètre.
+- Un écran affiche et appelle ; il ne calcule pas. Un calcul nouveau va dans `src/domain`.
+- Les écrans reçoivent leurs données en props. `App.tsx` les relie à `store` et à `tracker`.
+- Importer le domaine par `src/domain` (son `index.ts`), pas fichier par fichier.
+- `redesign/` est la **maquette** de référence. Pour construire un écran, déplacer (`git mv`) ses fichiers vers `src/ui/`, sans en garder deux copies.
+- L'ancienne interface est dans l'historique Git, commit `9feb2e4` (`git show 9feb2e4:src/screens/Run.tsx`).
 
 ## Design à respecter
 
 Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessiner ou modifier un écran.
 
-**Couleurs** : toujours celles de `redesign/theme.ts` (`T`), jamais `C` de `src/ui.tsx`, qui est l'ancien style.
+**Couleurs** : toujours celles de `redesign/theme.ts` (`T`).
 - Fond blanc, sections séparées par une bande `T.band` de 8 px. Pas de cartes à bordure empilées.
 - `T.accent` (rouge) : action principale, liens, prochaine séance, élément choisi dans une liste de programmes ou un calendrier. Un seul grand aplat rouge à la fois, en plus du bouton principal.
 - `T.ink` (noir) : choix actif dans un groupe d'options (`Choices`). `T.good` (vert) : séance terminée seulement.
-- Couleurs des étapes : `KINDS` dans `src/model.ts`. L'orange du tracé est réservé aux cartes.
+- Couleurs des étapes : `KIND_COLOR` dans `redesign/theme.ts`. L'orange du tracé est réservé aux cartes.
 
 **Texte** : police du système. Titre d'écran 27/800, titre de section 18 à 20/800, texte 15 à 16, rien sous 12 (sauf la mention des cartes, 10). `tabular-nums` pour les chiffres. Pas de majuscules espacées ni d'emoji.
 
@@ -38,7 +49,7 @@ Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessine
 - Le nom de l'app est **Uplly**. « Allure » dans les textes veut dire le rythme (min/km) : ne pas le remplacer.
 - Ne pas changer `com.allure.running`, les clés `allure.*` ni la tâche `allure-location` : cela ferait perdre les données des utilisateurs.
 - Une étape se termine au temps (`dur`) ou à la distance (`meters`). Avec `meters`, `dur` est une estimation : passer par `estimate()` après chaque changement.
-- Format des séances en texte : `redesign/lapText.ts`. Une séance écrite puis relue doit rester identique.
+- Format des séances en texte : `src/domain/lapText.ts`. Une séance écrite puis relue doit rester identique.
 - Les anciens programmes et les anciennes sauvegardes doivent toujours s'ouvrir.
 - Le dépôt est public : jamais de vrai tracé GPS ni d'adresse dans les exemples.
 

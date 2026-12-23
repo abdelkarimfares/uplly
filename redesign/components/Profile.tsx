@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { KINDS, Kind, Program, flatten } from '../../src/model';
+import { Kind, Program, flatten } from '../../src/domain';
+import { KIND_COLOR } from '../theme';
 
 const LEVEL: Record<Kind, number> = { run: 1, stride: 1, wu: 0.5, ez: 0.55, cd: 0.4, rec: 0.3, walk: 0.2 };
 
@@ -11,7 +12,7 @@ export default function Profile({ program, height = 36, color }: { program: Prog
       {flatten(program).map((x, i) => (
         <View
           key={i}
-          style={{ flex: x.dur, height: height * LEVEL[x.kind], borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: color ?? KINDS[x.kind].color, opacity: color && LEVEL[x.kind] < 1 ? 0.55 : 1 }}
+          style={{ flex: x.dur, height: height * LEVEL[x.kind], borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: color ?? KIND_COLOR[x.kind], opacity: color && LEVEL[x.kind] < 1 ? 0.55 : 1 }}
         />
       ))}
     </View>

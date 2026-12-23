@@ -1,7 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Session, fmtDur, fmtPace } from '../../src/model';
-import { hour, km2, pace, relDay, workPace } from '../lib';
+import { Session, fmtDur, fmtKm, fmtPace, hour, pace, relDay, workPace } from '../../src/domain';
 import { GUTTER, T } from '../theme';
 import { Figure } from './Performance';
 import RunMap from './RunMap';
@@ -15,7 +14,7 @@ export default function Activity({ session: x, now, onPress }: { session: Sessio
       <Text style={{ fontSize: 18, fontWeight: '800', color: T.ink }}>{x.programName}</Text>
       <Text style={{ fontSize: 14, color: T.mut, marginTop: 1 }}>{day[0].toUpperCase() + day.slice(1)} à {hour(x.startedAt)}</Text>
       <View style={{ flexDirection: 'row', marginTop: 12, marginBottom: 14 }}>
-        <Figure label="Distance" value={`${km2(x.dist)} km`} />
+        <Figure label="Distance" value={`${fmtKm(x.dist)} km`} />
         <Figure label="Temps" value={fmtDur(x.time)} />
         <Figure label={wp ? 'Allure des blocs' : 'Allure moyenne'} value={`${fmtPace(wp ?? pace(x))} /km`} />
       </View>

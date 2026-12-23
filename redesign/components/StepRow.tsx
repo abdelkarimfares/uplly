@@ -1,8 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { KINDS, Kind, Step, estimate, fmtDur, fmtPace, parseDist, parseDur, parsePace, usualPace } from '../../src/model';
-import { stepText } from '../lapText';
-import { T } from '../theme';
+import { KINDS, Kind, Step, estimate, fmtDur, fmtPace, parseDist, parseDur, parsePace, stepText, usualPace } from '../../src/domain';
+import { KIND_COLOR, T } from '../theme';
 import { Choices, Input, Stepper } from './Form';
 
 const NOTES = ['Trot', 'Marche', 'Allure libre', 'En aisance'];
@@ -21,7 +20,7 @@ export default function StepRow({ step: x, mark, open, onToggle, onChange, onUp,
     <View>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${KINDS[x.kind].label}, ${stepText(x)}`} onPress={onToggle} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 54, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
         <Text style={{ width: 24, fontSize: 16, fontWeight: '700', color: T.mut }}>{mark}</Text>
-        <View style={{ width: 5, alignSelf: 'stretch', borderRadius: 3, backgroundColor: KINDS[x.kind].color, marginRight: 12 }} />
+        <View style={{ width: 5, alignSelf: 'stretch', borderRadius: 3, backgroundColor: KIND_COLOR[x.kind], marginRight: 12 }} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 16, fontWeight: '700', color: T.ink }}>{KINDS[x.kind].label}</Text>
           <Text style={{ fontSize: 15, color: T.mut, fontVariant: ['tabular-nums'] }}>{stepText(x)}</Text>

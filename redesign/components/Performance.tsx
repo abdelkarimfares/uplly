@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { Goals, Session, fmtPace } from '../../src/model';
-import { bestThreshold, dayMonth, deltaSamePoint, hm, km1, lastWeeks, pace } from '../lib';
+import { Goals, Session, bestThreshold, dayMonth, deltaSamePoint, fmtPace, hm, km1, lastWeeks, pace } from '../../src/domain';
 import { GUTTER, T } from '../theme';
 
 const PLOT = 96;

@@ -4,7 +4,8 @@
 //    • Course : 8 min, 5:45–5:55/km
 //    • Récupération : 2 min, trot      (ou en distance : 400 m, 1,5 km)
 // 3. Retour au calme : 10 min, allure libre
-import { Block, KINDS, Kind, Step, estimate, fmtDist, fmtPace, parseDist, parsePace } from '../src/model';
+import { fmtDist, fmtPace, parseDist, parsePace } from './format';
+import { Block, KINDS, Kind, Step, estimate } from './program';
 
 export type LapError = { line: string; message: string };
 

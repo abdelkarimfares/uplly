@@ -1,6 +1,5 @@
 // Données d'exemple, uniquement pour les aperçus
-import { DEFAULT_PROGRAMS, Session, flatten, haversine } from '../src/model';
-import { Planned, addDays, byId, dayStart } from './lib';
+import { DEFAULT_PROGRAMS, Planned, Session, addDays, byId, dayStart, flatten, haversine } from '../src/domain';
 
 const at = (now: number, days: number, h: number, m = 0) => new Date(addDays(dayStart(now), days)).setHours(h, m);
 
