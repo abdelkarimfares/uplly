@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 
 export const C = {
   bg: '#F3EFE9',
@@ -15,6 +15,11 @@ export const C = {
 
 export const verdictColor = (v: 'in' | 'fast' | 'slow' | null) => (v === 'in' ? C.good : v === 'fast' ? C.accent : v === 'slow' ? C.slow : C.mut);
 export const verdictText = (v: 'in' | 'fast' | 'slow' | null) => (v === 'in' ? 'Dans la cible' : v === 'fast' ? 'Trop rapide' : v === 'slow' ? 'Trop lent' : '');
+
+// Lance une écriture et prévient l'utilisateur si elle échoue
+export function attempt<T>(action: Promise<T>, onDone?: (result: T) => void) {
+  action.then(onDone, (e) => Alert.alert('Enregistrement impossible', String(e)));
+}
 
 export function Btn({ title, onPress, kind = 'primary', style, small, color }: { title: string; onPress: () => void; kind?: 'primary' | 'ghost' | 'dark' | 'danger'; style?: ViewStyle; small?: boolean; color?: string }) {
   const bg = kind === 'primary' ? C.accent : kind === 'dark' ? C.ink : kind === 'danger' ? '#fff' : 'transparent';

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Session, fmtDate, fmtDur, fmtKm, fmtPace, weekStart } from '../model';
+import { Session, fmtDate, fmtDur, fmtKm, fmtPace, weekStart } from '../domain/model';
 import { useData } from '../store';
 import { C, Card, H1, H2, Mut, s } from '../ui';
 

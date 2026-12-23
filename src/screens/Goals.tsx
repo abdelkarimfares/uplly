@@ -2,9 +2,9 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import React, { useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
-import { Session, fmtKm, fmtPace, parsePace, weekStart } from '../model';
-import { replaceAll, setGoals, setSettings, useData } from '../store';
-import { Btn, C, Card, Field, H1, H2, Mut, Progress, s } from '../ui';
+import { Session, fmtKm, fmtPace, parsePace, weekStart } from '../domain/model';
+import { exportBackup, restoreBackup, setGoals, setSettings, useData } from '../store';
+import { Btn, C, Card, Field, H1, H2, Mut, Progress, attempt, s } from '../ui';
 
 function thresholdPace(x: Session) {
   const w = x.steps.filter((r) => r.kind === 'run' && r.plannedDur >= 300 && r.dist > 300);
@@ -13,7 +13,7 @@ function thresholdPace(x: Session) {
 }
 
 export default function Goals() {
-  const { goals, sessions, settings, programs } = useData();
+  const { goals, sessions, settings } = useData();
   const [km, setKm] = useState(goals.weeklyKm ? String(goals.weeklyKm) : '');
   const [n, setN] = useState(goals.weeklySessions ? String(goals.weeklySessions) : '');
   const [tp, setTp] = useState(goals.thresholdPace ? fmtPace(goals.thresholdPace) : '');
@@ -26,16 +26,16 @@ export default function Goals() {
   const lastT = recent[0];
 
   const save = () => {
-    setGoals({ weeklyKm: parseFloat(km.replace(',', '.')) || undefined, weeklySessions: parseInt(n) || undefined, thresholdPace: parsePace(tp) });
-    Alert.alert('Objectifs enregistrés');
+    attempt(setGoals({ weeklyKm: parseFloat(km.replace(',', '.')) || undefined, weeklySessions: parseInt(n) || undefined, thresholdPace: parsePace(tp) }), () => Alert.alert('Objectifs enregistrés'));
   };
 
   const exportData = async () => {
     try {
+      const backup = await exportBackup();
       const f = new File(Paths.cache, `allure-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`);
       if (f.exists) f.delete();
       f.create();
-      f.write(JSON.stringify({ programs, sessions, goals, settings }));
+      f.write(JSON.stringify(backup));
       await Sharing.shareAsync(f.uri, { mimeType: 'application/json', dialogTitle: 'Sauvegarde Allure' });
     } catch (e) {
       Alert.alert('Export impossible', String(e));
@@ -48,7 +48,7 @@ export default function Goals() {
       if (!Array.isArray(d.sessions) || !Array.isArray(d.programs)) throw new Error('format');
       Alert.alert('Remplacer tes données ?', `${d.sessions.length} séances et ${d.programs.length} programmes vont remplacer les données actuelles.`, [
         { text: 'Annuler', style: 'cancel' },
-        { text: 'Remplacer', style: 'destructive', onPress: () => { replaceAll(d); setPaste(''); } },
+        { text: 'Remplacer', style: 'destructive', onPress: () => attempt(restoreBackup(d), () => setPaste('')) },
       ]);
     } catch {
       Alert.alert('Sauvegarde invalide', 'Colle le contenu complet du fichier .json exporté.');
@@ -117,7 +117,7 @@ export default function Goals() {
         ].map(([l, k]) => (
           <View key={k} style={[s.row, { justifyContent: 'space-between', minHeight: 48 }]}>
             <Text style={{ color: C.ink, fontSize: 16 }}>{l}</Text>
-            <Switch value={settings[k as 'voice']} onValueChange={(v) => setSettings({ ...settings, [k]: v })} trackColor={{ true: C.accent }} />
+            <Switch value={settings[k as 'voice']} onValueChange={(v) => attempt(setSettings({ ...settings, [k]: v }))} trackColor={{ true: C.accent }} />
           </View>
         ))}
       </Card>

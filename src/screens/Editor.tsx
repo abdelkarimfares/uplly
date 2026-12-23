@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Block, KINDS, Kind, Program, Step, fmtDur, fmtPace, parseDur, parsePace, uid } from '../model';
+import { Block, KINDS, Kind, Program, Step, fmtDur, fmtPace, parseDur, parsePace, uid } from '../domain/model';
 import { deleteProgram, saveProgram } from '../store';
-import { Btn, C, Card, Field, H1, Mut, s } from '../ui';
+import { Btn, C, Card, Field, H1, Mut, attempt, s } from '../ui';
 
 type ES = { kind: Kind; dur: string; pmin: string; pmax: string; note: string };
 type EB = { type: 'step'; st: ES } | { type: 'repeat'; times: number; steps: ES[] };
@@ -61,11 +61,10 @@ export default function Editor({ program, onClose }: { program: Program | null; 
     if (!name.trim()) return Alert.alert('Nom manquant', 'Donne un nom au programme.');
     if (!blocks.length) return Alert.alert('Programme vide', 'Ajoute au moins une étape.');
     const out: Block[] = blocks.map((b) => (b.type === 'step' ? fromES(b.st) : { type: 'repeat', times: Math.max(1, b.times), steps: b.steps.map(fromES) }));
-    saveProgram({
+    attempt(saveProgram({
       id: program?.id ?? uid(), name: name.trim(), goal: goal.trim() || undefined, altId: program?.altId,
       after: after.split('\n').map((x) => x.trim()).filter(Boolean), blocks: out,
-    });
-    onClose();
+    }), onClose);
   };
 
   return (
@@ -137,7 +136,7 @@ export default function Editor({ program, onClose }: { program: Program | null; 
           onPress={() =>
             Alert.alert('Supprimer ?', `« ${program.name} » sera supprimé. Tes séances passées restent dans l'historique.`, [
               { text: 'Annuler', style: 'cancel' },
-              { text: 'Supprimer', style: 'destructive', onPress: () => { deleteProgram(program.id); onClose(); } },
+              { text: 'Supprimer', style: 'destructive', onPress: () => attempt(deleteProgram(program.id), onClose) },
             ])
           }
         />

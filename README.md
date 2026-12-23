@@ -54,7 +54,10 @@ Avec un identifiant Apple gratuit, l'app expire au bout de 7 jours. Ouvre SideSt
 Le code est en React Native (Expo SDK 58) :
 
 - `src/tracker.ts` : suivi GPS et logique des étapes
-- `src/model.ts` : programmes par défaut et calculs
+- `src/domain/model.ts` : programmes par défaut et calculs
+- `src/data/` : base de données SQLite (tables, requêtes, migrations)
 - `src/screens/` : les écrans
+
+L'architecture et les règles de la base sont décrites dans `CLAUDE.md`.
 
 Chaque modification envoyée sur `main` recompile l'app.

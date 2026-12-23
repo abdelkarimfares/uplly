@@ -1,37 +1,14 @@
 // Suivi GPS en arrière-plan + logique des étapes.
 // La tâche est définie au chargement du module (importé dans index.ts) pour qu'iOS
 // puisse livrer les positions même écran verrouillé.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
 import * as TaskManager from 'expo-task-manager';
-import { FlatStep, KINDS, Program, Session, StepResult, flatten, fmtDur, fmtPace, haversine, paceRange, uid, verdict } from './model';
-import { getData } from './store';
+import { storage } from './data';
+import { FlatStep, KINDS, Program, RecordedSession, Run, Session, flatten, fmtDur, fmtPace, haversine, paceRange, uid, verdict } from './domain/model';
+import { getData, publishSession } from './store';
 
 export const TASK = 'allure-location';
-const SAVE_KEY = 'allure.activeRun';
-
-export type Run = {
-  programId?: string;
-  programName: string;
-  steps: FlatStep[];
-  startedAt: number;
-  pauseAcc: number;
-  pausedAt: number | null;
-  stepIdx: number; // = steps.length quand le programme est fini
-  stepStartSec: number;
-  stepStartDist: number;
-  dist: number;
-  last: { lat: number; lon: number; t: number } | null;
-  recent: { t: number; d: number }[]; // pour l'allure instantanée
-  track: [number, number][];
-  results: StepResult[];
-  kmSplits: number[];
-  lastKmSec: number;
-  said10: boolean;
-  lastAlertSec: number;
-  accuracy: number | null;
-};
 
 let run: Run | null = null;
 let lastSave = 0;
@@ -72,7 +49,7 @@ function announce(s: FlatStep) {
   say(t);
 }
 
-function closeStep(r: Run, sec: number) {
+function closeStep(r: Pick<Run, 'steps' | 'stepIdx' | 'results' | 'dist' | 'stepStartSec' | 'stepStartDist'>, sec: number) {
   const s = r.steps[r.stepIdx];
   if (!s) return;
   r.results.push({
@@ -156,7 +133,7 @@ function onLocations(locs: Location.LocationObject[]) {
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(TASK, async ({ data, error }) => {
   if (error || !data) return;
-  if (!run) await restore();
+  if (!run) await restore().catch((e) => console.warn('Course non restaurée', e));
   onLocations(data.locations);
 });
 
@@ -164,15 +141,15 @@ function persist(force = false) {
   const now = Date.now();
   if (!run || (!force && now - lastSave < 15000)) return;
   lastSave = now;
-  AsyncStorage.setItem(SAVE_KEY, JSON.stringify(run)).catch(() => {});
+  // Copie : l'écriture est asynchrone alors que la course continue d'avancer
+  const snapshot = { ...run, results: [...run.results], kmSplits: [...run.kmSplits], track: [...run.track] };
+  storage.saveRunProgress(snapshot, activeSec(run, now)).catch((e) => console.warn('Course non sauvegardée', e));
 }
 
 export async function restore() {
   if (run) return run;
-  try {
-    const s = await AsyncStorage.getItem(SAVE_KEY);
-    if (s) run = JSON.parse(s);
-  } catch {}
+  const saved = await storage.loadRun();
+  run ??= saved; // une autre restauration a pu finir avant
   emit();
   return run;
 }
@@ -207,13 +184,21 @@ export async function ensureGps() {
 
 export async function start(p: Program | null) {
   const steps = p ? flatten(p) : [];
-  run = {
-    programId: p?.id, programName: p?.name ?? 'Course libre', steps,
+  const r: Run = {
+    sessionId: uid(), programId: p?.id, programName: p?.name ?? 'Course libre', steps,
     startedAt: Date.now(), pauseAcc: 0, pausedAt: null,
     stepIdx: 0, stepStartSec: 0, stepStartDist: 0, dist: 0, last: null, recent: [], track: [],
     results: [], kmSplits: [], lastKmSec: 0, said10: false, lastAlertSec: 0, accuracy: null,
   };
-  await startGps();
+  await storage.beginRun(r, 0);
+  run = r;
+  try {
+    await startGps();
+  } catch (e) {
+    run = null;
+    await storage.discardRun(r.sessionId);
+    throw e;
+  }
   if (steps[0]) announce(steps[0]);
   else say('Course libre. C\'est parti !');
   persist(true);
@@ -240,27 +225,36 @@ export function skip() {
   persist(true);
 }
 
+// Écrit en base avant de toucher à la course : si l'écriture échoue, elle continue et on peut réessayer.
 export async function finish(save: boolean): Promise<Session | null> {
   const r = run;
   if (!r) return null;
-  if (r.pausedAt) { r.pauseAcc += Date.now() - r.pausedAt; r.pausedAt = null; }
-  const sec = activeSec(r);
-  if (r.stepIdx < r.steps.length) closeStep(r, sec);
-  // dernier km partiel
-  const partial = r.dist - r.kmSplits.length * 1000;
+  let session: Session | null = null;
+  if (save) {
+    const sec = activeSec(r);
+    const results = [...r.results];
+    if (r.stepIdx < r.steps.length) closeStep({ ...r, results }, sec);
+    // dernier km partiel
+    const partial = r.dist - r.kmSplits.length * 1000;
+    const recorded: RecordedSession = {
+      id: r.sessionId, programId: r.programId, programName: r.programName, startedAt: r.startedAt,
+      time: Math.round(sec), dist: Math.round(r.dist),
+      steps: results,
+      kmSplits: partial > 200 ? [...r.kmSplits, Math.round(((sec - r.lastKmSec) / partial) * 1000)] : [...r.kmSplits],
+      track: [...r.track],
+    };
+    await storage.completeRun(recorded);
+    const { track, ...rest } = recorded;
+    session = rest;
+  } else {
+    await storage.discardRun(r.sessionId);
+  }
+  run = null;
   try { await Location.stopLocationUpdatesAsync(TASK); } catch {}
   Speech.stop().catch(() => {});
-  run = null;
-  await AsyncStorage.removeItem(SAVE_KEY).catch(() => {});
+  if (session) publishSession(session);
   emit();
-  if (!save) return null;
-  return {
-    id: uid(), programId: r.programId, programName: r.programName, startedAt: r.startedAt,
-    time: Math.round(sec), dist: Math.round(r.dist),
-    steps: r.results.length ? r.results : [],
-    kmSplits: partial > 200 ? [...r.kmSplits, Math.round(((sec - r.lastKmSec) / partial) * 1000)] : r.kmSplits,
-    track: r.track,
-  };
+  return session;
 }
 
 export const stepInfo = (r: Run) => {
