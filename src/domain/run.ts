@@ -3,12 +3,13 @@
 import { fmtDist, fmtDur, fmtPace, paceRange } from './format';
 import { haversine } from './geo';
 import { FlatStep, Program, flatten, uid } from './program';
-import { Session, StepResult, verdict } from './session';
+import { LatLon, RecordedSession, StepResult, verdict } from './session';
 
 export type Say = (text: string) => void;
 export type GpsPoint = { lat: number; lon: number; t: number; accuracy: number | null };
 
 export type Run = {
+  sessionId: string; // la séance existe en base dès le départ
   programId?: string;
   programName: string;
   steps: FlatStep[];
@@ -20,14 +21,14 @@ export type Run = {
   stepStartDist: number;
   dist: number;
   last: { lat: number; lon: number; t: number } | null;
-  recent: { t: number; d: number }[]; // pour l'allure instantanée
-  track: [number, number][];
+  recent: { t: number; d: number }[]; // pour l'allure instantanée (non enregistré)
+  track: LatLon[];
   results: StepResult[];
   kmSplits: number[];
   lastKmSec: number;
   said10: boolean;
   lastAlertSec: number;
-  accuracy: number | null;
+  accuracy: number | null; // non enregistré
 };
 
 export function activeSec(r: Run, now: number) {
@@ -157,7 +158,7 @@ export function addPoint(r: Run, { lat, lon, t, accuracy }: GpsPoint, say: Say) 
 export function newRun(p: Program | null, now: number, say: Say): Run {
   const steps = p ? flatten(p) : [];
   const r: Run = {
-    programId: p?.id, programName: p?.name ?? 'Course libre', steps,
+    sessionId: uid(), programId: p?.id, programName: p?.name ?? 'Course libre', steps,
     startedAt: now, pauseAcc: 0, pausedAt: null,
     stepIdx: 0, stepStartSec: 0, stepStartDist: 0, dist: 0, last: null, recent: [], track: [],
     results: [], kmSplits: [], lastKmSec: 0, said10: false, lastAlertSec: 0, accuracy: null,
@@ -181,18 +182,18 @@ export function resumeRun(r: Run, now: number, say: Say) {
 }
 export const skipStep = (r: Run, now: number, say: Say) => advance(r, activeSec(r, now), say);
 
-/** Ferme la course et la transforme en séance à enregistrer */
-export function endRun(r: Run, now: number): Session {
-  if (r.pausedAt) { r.pauseAcc += now - r.pausedAt; r.pausedAt = null; }
+/** La séance à enregistrer. Ne change pas la course : si l'écriture échoue, elle continue. */
+export function endRun(run: Run, now: number): RecordedSession {
+  const r = { ...run, results: [...run.results] };
   const sec = activeSec(r, now);
   if (r.stepIdx < r.steps.length) closeStep(r, sec);
   const partial = r.dist - r.kmSplits.length * 1000; // dernier km partiel
   return {
-    id: uid(), programId: r.programId, programName: r.programName, startedAt: r.startedAt,
+    id: r.sessionId, programId: r.programId, programName: r.programName, startedAt: r.startedAt,
     time: Math.round(sec), dist: Math.round(r.dist),
     steps: r.results,
-    kmSplits: partial > 200 ? [...r.kmSplits, Math.round(((sec - r.lastKmSec) / partial) * 1000)] : r.kmSplits,
-    track: r.track,
+    kmSplits: partial > 200 ? [...r.kmSplits, Math.round(((sec - r.lastKmSec) / partial) * 1000)] : [...r.kmSplits],
+    track: [...r.track],
   };
 }
 

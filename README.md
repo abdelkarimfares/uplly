@@ -56,9 +56,11 @@ Avec un identifiant Apple gratuit, l'app expire au bout de 7 jours. Ouvre SideSt
 Le code est en React Native (Expo SDK 58) :
 
 - `src/domain/` : règles et calculs, sans dépendance au téléphone
-- `src/data/` : données enregistrées
+- `src/data/` : base de données SQLite (tables, requêtes, migrations)
 - `src/services/` : GPS, voix, course en cours
 - `src/ui/` : l'interface
 - `redesign/` : la maquette des nouveaux écrans
+
+L'architecture et les règles de la base sont décrites dans `CLAUDE.md`.
 
 Chaque modification envoyée sur `main` recompile l'app.

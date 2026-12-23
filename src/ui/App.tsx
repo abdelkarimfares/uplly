@@ -14,8 +14,13 @@ function Screens() {
   const [creating, setCreating] = useState(false);
   // L'éditeur reste ouvert si l'écriture échoue : rien de saisi n'est perdu
   const save = async (p: Program) => {
-    if (await saveProgram(p)) setCreating(false);
-    else Alert.alert('Programme non enregistré', 'Vérifie qu’il reste de la place sur ton iPhone, puis réessaie.');
+    try {
+      await saveProgram(p);
+      setCreating(false);
+    } catch (e) {
+      console.warn('Programme non enregistré', e);
+      Alert.alert('Programme non enregistré', 'Vérifie qu’il reste de la place sur ton iPhone, puis réessaie.');
+    }
   };
 
   const root = { flex: 1, backgroundColor: T.bg, paddingTop: ins.top } as const;

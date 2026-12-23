@@ -21,5 +21,6 @@ Pour l'essayer sur un téléphone, remplace dans `index.ts` `import App from './
 
 ## À prévoir pour le brancher
 
-- Enregistrer les séances prévues (`Planned` dans `src/domain/planning.ts`) dans `src/data/store.ts`. L'aperçu les garde seulement en mémoire.
+- Enregistrer les séances prévues (`Planned` dans `src/domain/planning.ts`) dans la base (nouvelle table, voir `CLAUDE.md`). L'aperçu les garde seulement en mémoire.
+- Charger la trace GPS des séances affichées à l'accueil : `useData().sessions` ne la contient pas (`Session`, contre `RecordedSession`).
 - L'alerte s'affiche quand on ouvre l'app. Un rappel téléphone verrouillé demande `expo-notifications`.

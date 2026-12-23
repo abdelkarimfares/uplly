@@ -1,5 +1,5 @@
 // Données d'exemple, uniquement pour les aperçus
-import { DEFAULT_PROGRAMS, Planned, Session, addDays, byId, dayStart, flatten, haversine } from '../src/domain';
+import { DEFAULT_PROGRAMS, Planned, RecordedSession, addDays, byId, dayStart, flatten, haversine } from '../src/domain';
 
 const at = (now: number, days: number, h: number, m = 0) => new Date(addDays(dayStart(now), days)).setHours(h, m);
 
@@ -38,7 +38,7 @@ function outAndBack(path: [number, number][], dist: number): [number, number][] 
 }
 
 export function sample(now: number) {
-  const sessions: Session[] = PAST.map(([ago, id, blocks], i) => {
+  const sessions: RecordedSession[] = PAST.map(([ago, id, blocks], i) => {
     const p = byId(DEFAULT_PROGRAMS, id)!;
     const steps = flatten(p).map(({ dur, type, note, ...x }) => ({
       ...x, plannedDur: dur, time: dur, dist: (dur / (x.kind === 'run' ? blocks : PACE[x.kind])) * 1000,

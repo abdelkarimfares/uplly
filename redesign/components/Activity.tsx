@@ -1,12 +1,12 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Session, fmtDur, fmtKm, fmtPace, hour, pace, relDay, workPace } from '../../src/domain';
+import { RecordedSession, fmtDur, fmtKm, fmtPace, hour, pace, relDay, workPace } from '../../src/domain';
 import { GUTTER, T } from '../../src/ui/theme';
 import { Figure } from './Performance';
 import RunMap from './RunMap';
 
 /** Une séance terminée, dans le fil de l'accueil */
-export default function Activity({ session: x, now, onPress }: { session: Session; now: number; onPress: () => void }) {
+export default function Activity({ session: x, now, onPress }: { session: RecordedSession; now: number; onPress: () => void }) {
   const wp = workPace(x);
   const day = relDay(x.startedAt, now);
   return (

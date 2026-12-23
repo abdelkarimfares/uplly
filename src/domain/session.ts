@@ -1,6 +1,6 @@
 // Séances terminées, objectifs et statistiques
 import { addDays, weekStart } from './dates';
-import { Kind } from './program';
+import { Kind, Program } from './program';
 
 export type StepResult = {
   label: string;
@@ -23,8 +23,12 @@ export type Session = {
   dist: number; // m
   steps: StepResult[];
   kmSplits: number[]; // s par km
-  track: [number, number][]; // lat, lon (allégé)
 };
+
+export type LatLon = [number, number];
+
+/** Séance avec sa trace GPS : volumineuse, donc absente de l'historique en mémoire */
+export type RecordedSession = Session & { track: LatLon[] };
 
 export type Goals = {
   weeklyKm?: number;
@@ -33,6 +37,12 @@ export type Goals = {
 };
 
 export type Settings = { voice: boolean; paceAlerts: boolean };
+
+export const DEFAULT_GOALS: Goals = { weeklyKm: 20, weeklySessions: 3, thresholdPace: 345 };
+export const DEFAULT_SETTINGS: Settings = { voice: true, paceAlerts: true };
+
+/** Contenu du fichier de sauvegarde exporté par l'utilisateur */
+export type Backup = { programs: Program[]; sessions: RecordedSession[]; goals: Goals; settings: Settings };
 
 export const stepPace = (r: { time: number; dist: number }) => (r.dist > 20 ? r.time / (r.dist / 1000) : undefined);
 

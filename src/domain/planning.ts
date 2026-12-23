@@ -2,7 +2,7 @@
 import { dayStart, sameDay } from './dates';
 import { Session } from './session';
 
-/** Séance prévue dans le calendrier. Pas encore enregistrée par data/store.ts. */
+/** Séance prévue dans le calendrier. Pas encore de table en base. */
 export type Planned = { id: string; programId: string; at: number };
 
 /** Séances à faire, à partir d'aujourd'hui. Une séance du jour déjà courue disparaît. */

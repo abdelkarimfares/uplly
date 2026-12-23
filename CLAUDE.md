@@ -9,17 +9,55 @@ L'interface se reconstruit en couches. Déjà en place : la création de program
 | Dossier | Rôle | Peut importer |
 |---|---|---|
 | `src/domain/` | Règles de l'app en TypeScript pur : programmes, séances, calendrier, formats, moteur de course (`run.ts`) | rien d'autre que `domain` |
-| `src/data/` | Données enregistrées (AsyncStorage) : `store.ts`, `activeRun.ts` | `domain` |
+| `src/data/` | Données enregistrées dans SQLite, voir plus bas | `domain` |
 | `src/services/` | Le téléphone : `gps.ts`, `voice.ts`, et `tracker.ts` qui relie le moteur au GPS, à la voix et à la sauvegarde | `domain`, `data` |
 | `src/ui/` | `App.tsx`, puis `theme.ts`, `components/`, `screens/` | tout |
 
-- Jamais de `react`, `expo` ou AsyncStorage dans `src/domain`. L'heure (`now`) et la voix (`say`) y arrivent en paramètre.
+- Jamais de `react`, `expo` ou SQL dans `src/domain`. L'heure (`now`) et la voix (`say`) y arrivent en paramètre.
 - Un écran affiche et appelle ; il ne calcule pas. Un calcul nouveau va dans `src/domain`.
 - Les écrans reçoivent leurs données en props. `App.tsx` les relie à `store` et à `tracker`.
 - Importer le domaine par `src/domain` (son `index.ts`), pas fichier par fichier.
-- Enregistrer passe par `store.ts` : chaque écriture renvoie `false` si elle échoue, et l'écran doit alors le dire et garder la saisie. Si la lecture échoue au démarrage (`failed`), rien n'est écrit, pour ne pas écraser les données.
 - `redesign/` est la **maquette** des écrans pas encore construits ; elle importe le thème et les composants déjà déplacés dans `src/ui/`. Pour construire un écran, déplacer (`git mv`) ses fichiers vers `src/ui/`, sans en garder deux copies.
 - L'ancienne interface est dans l'historique Git, commit `9feb2e4` (`git show 9feb2e4:src/screens/Run.tsx`).
+
+## Base de données : SQLite (`allure.db`)
+
+| Fichier | Rôle |
+|---|---|
+| `store.ts` | État affiché par les écrans : écrit en base, **puis** met à jour la mémoire |
+| `storage.ts` | Façade : une méthode = une transaction. Seule porte d'entrée (`import { storage } from '../data'`), réservée à `store.ts` et `services/tracker.ts` |
+| `repositories/` | SQL et conversion entité ↔ domaine. Seul endroit avec des requêtes métier ; reçoit la connexion en paramètre |
+| `entities.ts` | Une entité par table, propriétés = colonnes. Ne sort pas de `src/data` |
+| `db/` | Connexion, transactions, migrations. `connection.ts` est le seul fichier qui importe expo-sqlite |
+
+**Règle : pas de JSON en base.** Chaque donnée a sa colonne, chaque liste a sa table fille avec une colonne `position`. Le JSON ne sert qu'au fichier de sauvegarde exporté, dont le format (`Backup`) doit rester relisible.
+
+- `programs` → `program_blocks` → `program_steps`, et `program_exercises`
+- `sessions` → `session_steps`, `session_km_splits`, `session_track_points`
+- `active_run` (0 ou 1 ligne) → `active_run_steps`
+- `goals`, `settings` : une seule ligne (`id = 1`)
+
+Unités dans le nom des colonnes : `_s` secondes (allures en s/km), `_m` mètres, `_ms` millisecondes ; `_at` = timestamp en ms.
+
+À savoir :
+
+- **Étape en distance** : `distance_m` rempli, et `duration_s` n'est alors qu'une estimation.
+- **Course en cours** : sa ligne `sessions` existe dès le départ et se remplit toutes les 15 s. Tant que `active_run` la désigne, elle est exclue de l'historique. Terminer supprime `active_run` ; abandonner supprime la séance.
+- **`sessions.program_id` n'est pas une clé étrangère** : l'historique survit à la suppression d'un programme.
+- **Trace GPS** : volumineuse, chargée seulement pour l'export et la reprise d'une course (`RecordedSession`, contre `Session` ailleurs).
+- **Pas de `INSERT OR REPLACE` sur une table parente** : il déclenche les `ON DELETE`. Utiliser `ON CONFLICT DO UPDATE`.
+- **Ne pas appeler `storage` dans une transaction** : la file d'attente se bloquerait. Dans `src/data`, composer les repositories avec le `db` reçu.
+- **Erreurs** : ne pas les masquer. Une écriture ratée rejette sa promesse : l'écran le dit et garde la saisie. Une lecture ratée au démarrage met `failed` à vrai.
+
+### Modifier le schéma
+
+1. Ajouter une migration **à la fin** de `MIGRATIONS` (`src/data/db/migrations.ts`). Ne jamais modifier une migration publiée.
+2. Mettre à jour l'entité, le repository et, si besoin, le type métier.
+3. Ajouter un test dans `tests/storage.test.ts`.
+
+### Données d'avant SQLite
+
+`src/data/legacyImport.ts` reprend une seule fois, à la création de la base, l'ancien JSON d'AsyncStorage. C'est le seul usage restant d'AsyncStorage : ne rien y écrire.
 
 ## Design à respecter
 
@@ -53,7 +91,7 @@ Encore dans `redesign/components/` :
 ## Règles du produit
 
 - Le nom de l'app est **Uplly**. « Allure » dans les textes veut dire le rythme (min/km) : ne pas le remplacer.
-- Ne pas changer `com.allure.running`, les clés `allure.*` ni la tâche `allure-location` : cela ferait perdre les données des utilisateurs.
+- Ne pas changer `com.allure.running`, les clés `allure.*`, la base `allure.db` ni la tâche `allure-location` : cela ferait perdre les données des utilisateurs.
 - Une étape se termine au temps (`dur`) ou à la distance (`meters`). Avec `meters`, `dur` est une estimation : passer par `estimate()` après chaque changement.
 - Format des séances en texte : `src/domain/lapText.ts`. Une séance écrite puis relue doit rester identique.
 - Les anciens programmes et les anciennes sauvegardes doivent toujours s'ouvrir.
@@ -61,6 +99,8 @@ Encore dans `redesign/components/` :
 
 ## Vérifier
 
-- `npx tsc --noEmit` après chaque changement.
+- `npm run typecheck` après chaque changement.
+- `npm test` : la couche de données, sur le SQLite intégré à Node (22.13 ou plus).
+- `npx expo export --platform ios --output-dir /tmp/uplly` : le bundle iOS se construit.
 - Pour un écran : faire un rendu à 390 et 320 px, le regarder, puis mettre à jour l'image dans `redesign/previews/`.
-- Expo Go ne marche pas (MapLibre est natif). L'app se compile avec l'action GitHub **Build iOS**, lancée à chaque envoi sur `main`.
+- Expo Go ne marche pas (MapLibre et expo-sqlite sont natifs). L'app se compile avec l'action GitHub **Build iOS**, lancée à chaque envoi sur `main`.
