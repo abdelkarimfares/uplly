@@ -79,8 +79,8 @@ Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessine
 
 **Composants à réutiliser**, dans `src/ui/components/` :
 - `Form` (`Title`, `Choices`, `Input`, `Stepper`, `Close`, `Footer`)
-- `StepRow` (étape sur la ligne verticale, `Rail` pour la ligne, `Act` pour un lien d'action), `StepSheet` (panneau pour ajouter ou régler une étape)
-- `Profile` : le dessin d'une séance, à montrer partout où un programme apparaît, sauf dans l'éditeur
+- `StepRow` (étape sur la ligne verticale, `Rail` pour la ligne, `Act` pour un lien d'action, `RepeatBox` et `RepeatHead` pour une répétition), `Sheet` (panneau qui monte du bas), `StepSheet` (ajouter ou régler une étape)
+- `Profile` : le dessin d'une séance, pour l'accueil et la planification seulement. La liste des programmes montre `summary()`, le détail et l'éditeur la ligne verticale
 
 Encore dans `redesign/components/` :
 - `MonthGrid`, `TabBar`
