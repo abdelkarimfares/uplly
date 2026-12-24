@@ -4,7 +4,7 @@ App de course à pied pour iPhone (Expo SDK 58, React Native, TypeScript). Texte
 
 ## Architecture
 
-L'interface se reconstruit en couches. Déjà en place : l'écran Programmes (`src/ui/screens/Programs.tsx`), sur lequel l'app s'ouvre pour l'instant, et la création ou modification d'un programme (`ProgramEditor.tsx`). Il manque la barre du bas, et « Démarrer » attend l'écran de course.
+L'interface se reconstruit en couches. Déjà en place : l'écran Programmes (`src/ui/screens/Programs.tsx`), sur lequel l'app s'ouvre pour l'instant, et la création ou modification d'un programme (`ProgramEditor.tsx`). La barre du bas (`TabBar`) mène à Accueil, Séance et Programmes ; Accueil et Séance sont encore vides (`Blank` dans `App.tsx`), et « Démarrer » attend l'écran de course.
 
 | Dossier | Rôle | Peut importer |
 |---|---|---|
@@ -80,10 +80,11 @@ Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessine
 **Composants à réutiliser**, dans `src/ui/components/` :
 - `Form` (`Title`, `Choices`, `Input`, `Stepper`, `Close`, `Footer`)
 - `StepRow` (étape sur la ligne verticale, `Rail` pour la ligne, `Act` pour un lien d'action, `RepeatBox` et `RepeatHead` pour une répétition), `Sheet` (panneau qui monte du bas), `StepSheet` (ajouter ou régler une étape)
+- `TabBar` : la barre du bas. Elle tient la marge du bas de l'écran ; l'éditeur la recouvre
 - `Profile` : le dessin d'une séance, pour l'accueil et la planification seulement. La liste des programmes montre `summary()`, le détail et l'éditeur la ligne verticale
 
 Encore dans `redesign/components/` :
-- `MonthGrid`, `TabBar`
+- `MonthGrid`
 - `RunMap` : toute carte de course. Tracé orange à bord blanc, départ vert, arrivée à damier ; style dans `mapStyle.ts`. Garder la mention OpenStreetMap.
 - `Activity`, `Performance`, `Calendar` : blocs de l'accueil
 

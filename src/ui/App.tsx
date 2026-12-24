@@ -5,6 +5,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { deleteProgram, loadAll, saveProgram, useData } from '../data/store';
 import { Program } from '../domain';
 import { Act } from './components/StepRow';
+import TabBar, { Tab } from './components/TabBar';
 import ProgramEditor from './screens/ProgramEditor';
 import Programs from './screens/Programs';
 import { GUTTER, T } from './theme';
@@ -13,6 +14,7 @@ function Screens() {
   const ins = useSafeAreaInsets();
   const { programs, sessions, ready, failed } = useData();
   const [editor, setEditor] = useState<{ program?: Program } | null>(null);
+  const [tab, setTab] = useState<Tab>('prog'); // l'accueil est encore vide
   const close = () => setEditor(null);
   // L'éditeur reste ouvert si l'écriture échoue : rien de saisi n'est perdu
   const closeAfter = async (write: Promise<void>, title: string) => {
@@ -39,7 +41,13 @@ function Screens() {
     <View style={{ flex: 1 }}>
       {/* La liste reste en place sous l'éditeur : on la retrouve à la même position */}
       <View style={root} accessibilityElementsHidden={!!editor} importantForAccessibility={editor ? 'no-hide-descendants' : 'auto'}>
-        <Programs {...{ programs, sessions }} bottom={ins.bottom} onEdit={(program) => setEditor({ program })} onNew={() => setEditor({})} />
+        {tab === 'home' ? <Blank title="Accueil" /> : null}
+        {tab === 'run' ? <Blank title="Séance en cours" /> : null}
+        {/* Cachée plutôt que démontée : la liste garde sa position d'un onglet à l'autre */}
+        <View style={{ flex: 1, display: tab === 'prog' ? 'flex' : 'none' }}>
+          <Programs {...{ programs, sessions }} bottom={ins.bottom} onEdit={(program) => setEditor({ program })} onNew={() => setEditor({})} />
+        </View>
+        <TabBar tab={tab} onTab={setTab} bottom={ins.bottom} />
       </View>
       {editor ? (
         <View style={[StyleSheet.absoluteFill, root]}>
@@ -53,6 +61,13 @@ function Screens() {
     </View>
   );
 }
+
+/** Écran pas encore construit : son titre seulement */
+const Blank = ({ title }: { title: string }) => (
+  <View style={{ flex: 1, paddingHorizontal: GUTTER, paddingTop: 6 }}>
+    <Text accessibilityRole="header" style={{ fontSize: 27, lineHeight: 44, fontWeight: '800', letterSpacing: -0.5, color: T.ink }}>{title}</Text>
+  </View>
+);
 
 /** Relie les écrans aux données enregistrées */
 export default function App() {
