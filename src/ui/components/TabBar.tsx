@@ -36,13 +36,10 @@ function Icon({ k, color }: { k: Tab; color: string }) {
         {[20, 20, 13].map((width, i) => <View key={i} style={{ width, height: 3, borderRadius: 1.5, backgroundColor: color }} />)}
       </View>
     );
-  // Chronomètre : bouton, cadran, aiguille
+  // Lecture : triangle, décalé vers la droite pour paraître centré
   return (
-    <View style={{ width: 20, height: 22, alignItems: 'center' }}>
-      <View style={{ width: 8, height: 2.5, borderRadius: 1, backgroundColor: color }} />
-      <View style={{ position: 'absolute', bottom: 0, width: 18, height: 18, borderRadius: 9, borderWidth: 2.5, borderColor: color, alignItems: 'center' }}>
-        <View style={{ width: 2.5, height: 5.5, marginTop: 2, borderRadius: 1, backgroundColor: color }} />
-      </View>
+    <View style={{ height: 22, justifyContent: 'center', paddingLeft: 3 }}>
+      <View style={{ width: 0, height: 0, borderTopWidth: 10, borderBottomWidth: 10, borderLeftWidth: 17, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: color }} />
     </View>
   );
 }
