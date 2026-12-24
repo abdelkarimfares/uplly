@@ -105,4 +105,5 @@ Encore dans `redesign/components/` :
 - `npm test` : la couche de données, sur le SQLite intégré à Node (22.13 ou plus).
 - `npx expo export --platform ios --output-dir /tmp/uplly` : le bundle iOS se construit.
 - Pour un écran : faire un rendu à 390 et 320 px, le regarder, puis mettre à jour l'image dans `redesign/previews/`.
-- Expo Go ne marche pas (MapLibre et expo-sqlite sont natifs). L'app se compile avec l'action GitHub **Build iOS**, lancée à chaque envoi sur `main`.
+- Expo Go ne marche pas (MapLibre et expo-sqlite sont natifs). L'app iPhone se compile avec l'action GitHub **Build iOS**, lancée à chaque envoi sur `main`.
+- En local, sur Android : `npm run android` (émulateur ou téléphone, `ANDROID_HOME` défini). `android/` et `ios/` sont générés par `expo prebuild` et non versionnés : toute config native passe par `app.json`, jamais par une modification à la main de `android/`.
