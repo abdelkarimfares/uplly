@@ -6,7 +6,7 @@ import { SqlExecutor, createTransactionQueue } from '../src/data/db/executor';
 import { MIGRATIONS, initialize } from '../src/data/db/migrations';
 import { seedFrom } from '../src/data/legacyImport';
 import { createStorage } from '../src/data/storage';
-import { DEFAULT_GOALS, DEFAULT_PROGRAMS, DEFAULT_SETTINGS, Program, RecordedSession, Run, addPoint, endRun, estimate, flatten, newRun, st, tickRun } from '../src/domain';
+import { DEFAULT_GOALS, DEFAULT_PROGRAMS, DEFAULT_SETTINGS, Program, RecordedSession, Run, addLap, addPoint, bestLap, lapsOf, endRun, estimate, flatten, newRun, st, tickRun } from '../src/domain';
 
 // Même interface qu'expo-sqlite, sur le SQLite intégré à Node
 function nodeExecutor(raw: DatabaseSync): SqlExecutor {
@@ -40,6 +40,7 @@ const session = (id: string, startedAt: number, points = 3): RecordedSession => 
     { label: 'Course', kind: 'run', rep: 1, of: 3, plannedDur: 480, time: 480, dist: 1400, paceMin: 345, paceMax: 355 },
   ],
   kmSplits: [430, 425, 350],
+  laps: [{ time: 600.5, dist: 1800 }, { time: 1199.5, dist: 3400 }],
   track: Array.from({ length: points }, (_, i) => [48.85 + i / 1e4, 2.35 + i / 1e4]),
 });
 const withoutTrack = ({ track, ...s }: RecordedSession) => s;
@@ -47,7 +48,7 @@ const withoutTrack = ({ track, ...s }: RecordedSession) => s;
 const run = (program: Program, patch: Partial<Run> = {}): Run => ({
   sessionId: 'run-1', programId: program.id, programName: program.name, steps: flatten(program), startedAt: 5000,
   pauseAcc: 0, pausedAt: null, stepIdx: 0, stepStartSec: 0, stepStartDist: 0, dist: 0, last: null, recent: [], track: [],
-  results: [], kmSplits: [], lastKmSec: 0, said10: false, lastAlertSec: 0, accuracy: null, ...patch,
+  results: [], kmSplits: [], lastKmSec: 0, laps: [], lapStartSec: 0, lapStartDist: 0, said10: false, lastAlertSec: 0, accuracy: null, ...patch,
 });
 
 test('première installation : valeurs par défaut', async () => {
@@ -114,6 +115,7 @@ test('course : progression, reprise, enregistrement', async () => {
     ...r, dist: 2100.5, stepIdx: 1, stepStartSec: 900.25, stepStartDist: 2100.5, pauseAcc: 1234, pausedAt: 9999, said10: true,
     lastKmSec: 855, lastAlertSec: 860, last: { lat: 48.9, lon: 2.4, t: 8000.5 },
     results: done.steps.slice(0, 1), kmSplits: done.kmSplits.slice(0, 2), track: done.track.slice(0, 700),
+    laps: done.laps.slice(0, 1), lapStartSec: 600.5, lapStartDist: 1800,
   };
   await storage.saveRunProgress(progress, 900);
   await storage.saveRunProgress(progress, 901); // idempotent
@@ -133,7 +135,7 @@ test('course supprimée et séance supprimée : aucune ligne orpheline', async (
   await assert.rejects(storage.beginRun(run(DEFAULT_PROGRAMS[0], { sessionId: 'run-2' }), 0)); // une seule course à la fois
   await storage.discardRun('run-1');
   await storage.deleteSession('a');
-  for (const t of ['sessions', 'session_steps', 'session_km_splits', 'session_track_points', 'active_run', 'active_run_steps']) assert.equal(count(t), 0, t);
+  for (const t of ['sessions', 'session_steps', 'session_km_splits', 'session_laps', 'session_track_points', 'active_run', 'active_run_steps']) assert.equal(count(t), 0, t);
 });
 
 test('supprimer un programme conserve le lien de ses séances', async () => {
@@ -226,4 +228,42 @@ test('course complète avec le moteur : la séance finale est celle de la base',
   assert.equal(recorded.id, r.sessionId);
   same((await storage.exportBackup()).sessions, [recorded]);
   assert.equal(await storage.loadRun(), null);
+});
+
+test('sauvegarde et données d’avant les tours : elles s’ouvrent, sans tours', async () => {
+  const { laps, ...old } = session('a', 1);
+  const { lapStartSec, lapStartDist, laps: l, sessionId, ...oldRun } = run(DEFAULT_PROGRAMS[0]);
+  const { storage } = await setup({ 'allure.sessions': [old], 'allure.activeRun': oldRun });
+  assert.deepEqual((await storage.loadAll()).sessions[0].laps, []);
+  assert.deepEqual((await storage.loadRun())!.laps, []);
+  await storage.restoreBackup({ programs: [], sessions: [old as RecordedSession] });
+  assert.deepEqual((await storage.exportBackup()).sessions[0].laps, []);
+});
+
+test('course libre : tours coupés à la main, reprise et enregistrement', async () => {
+  const { storage } = await setup();
+  const said: string[] = [];
+  const r = newRun(null, 0, (t) => said.push(t));
+  await storage.beginRun(r, 0);
+  for (let i = 0; i <= 600; i++) {
+    addPoint(r, { lat: 33.6 + (i * 3) / 111195, lon: -7.6, t: i * 1000, accuracy: 5 }, () => {});
+    if (i === 200 || i === 350) addLap(r, i * 1000, (t) => said.push(t));
+  }
+  await storage.saveRunProgress(r, 600);
+  const back = (await storage.loadRun())!;
+  same([back.laps, back.lapStartSec, back.lapStartDist], [r.laps, r.lapStartSec, r.lapStartDist]);
+  assert.match(said[said.length - 1], /^Tour 2\. 2 minutes 30\./);
+
+  const recorded = endRun(r, 600_000);
+  assert.equal(recorded.laps.length, 3, 'le dernier tour s’arrête à la fin');
+  assert.ok(Math.abs(recorded.laps.reduce((a, l) => a + l.dist, 0) - recorded.dist) < 1);
+  await storage.completeRun(recorded);
+  same((await storage.loadAll()).sessions[0].laps, recorded.laps);
+  assert.equal(lapsOf(recorded).auto, false);
+});
+
+test('tours : un par kilomètre sans tour à la main, et le meilleur', () => {
+  same(lapsOf({ laps: [], kmSplits: [300, 320], dist: 1500 }), { auto: true, laps: [{ time: 300, dist: 1000 }, { time: 160, dist: 500 }] });
+  assert.equal(bestLap([{ time: 300, dist: 1000 }, { time: 140, dist: 500 }, { time: 10, dist: 50 }]), 1);
+  assert.equal(bestLap([{ time: 300, dist: 1000 }]), -1);
 });

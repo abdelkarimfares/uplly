@@ -2,14 +2,13 @@
 
 Les écrans redessinés, qui servent de maquette. Ceux qui restent ici ne sont pas encore branchés dans `src/ui/App.tsx`. Les calculs sont dans `src/domain/`.
 
-Déjà construit dans `src/ui/` : `screens/Programs.tsx` (liste des programmes), `screens/ProgramEditor.tsx` (créer ou modifier un programme), `theme.ts`, et les composants `Form`, `StepRow`, `Sheet`, `StepSheet`, `Profile` et `TabBar` (barre du bas). La maquette les importe de là.
+Déjà construit dans `src/ui/` : `screens/Programs.tsx` (liste des programmes), `screens/ProgramEditor.tsx` (créer ou modifier un programme), `screens/Seance.tsx`, `Run.tsx` et `RunSummary.tsx` (onglet Séance, course, bilan), `theme.ts`, `mapStyle.ts`, et les composants `Form`, `StepRow`, `Sheet`, `StepSheet`, `Profile`, `TabBar`, `RunMap` et `RunParts`. La maquette les importe de là.
 
 - `screens/Home.tsx` : accueil (calendrier vertical, résumé de la semaine, dernières séances)
 - `screens/Plan.tsx` : planifier, modifier ou supprimer une séance (programme, jour, heure, répétition)
 - `components/` : les morceaux de l'écran
-- `mapStyle.ts` : couleurs des cartes et du tracé
 - `sample.ts` : données d'exemple
-- `previews/` : images des écrans (rendu web, police Inter à la place de celle de l'iPhone). `programme*.png` et `programmes*.png` montrent l'app réelle. Les images de l'accueil (`home*.png`, `vide.png`, `seance-du-jour.png`) montrent encore l'ancienne barre du bas : la bonne est dans `programmes.png`
+- `previews/` : images des écrans (rendu web, police Inter à la place de celle de l'iPhone). `programme*.png`, `programmes*.png`, `seance*.png` et `course*.png` montrent l'app réelle (la carte y est dessinée à la main : MapLibre ne tourne pas sur le web). Les images de l'accueil (`home*.png`, `vide.png`, `seance-du-jour.png`) montrent encore l'ancienne barre du bas : la bonne est dans `programmes.png`
 
 Pour l'essayer sur un téléphone, remplace dans `index.ts` `import App from './src/ui/App'` par `import App from './redesign/Preview'`, puis lance **Build iOS** sur cette branche et installe `Uplly.ipa`. Expo Go ne suffit pas : les cartes utilisent MapLibre, un module natif.
 

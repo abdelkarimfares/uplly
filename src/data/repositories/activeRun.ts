@@ -5,7 +5,7 @@ import { appendSessionDetails, deleteSession, getSessionDetails, saveSession, sa
 
 const COLUMNS = [
   'id', 'session_id', 'paused_total_ms', 'paused_at', 'step_index', 'step_started_s', 'step_started_m',
-  'last_km_s', 'last_alert_s', 'countdown_said', 'last_latitude', 'last_longitude', 'last_fix_at',
+  'last_km_s', 'last_alert_s', 'countdown_said', 'last_latitude', 'last_longitude', 'last_fix_at', 'lap_started_s', 'lap_started_m',
 ] as const satisfies readonly (keyof ActiveRunEntity)[];
 
 const toEntity = (r: Run): ActiveRunEntity => ({
@@ -22,13 +22,15 @@ const toEntity = (r: Run): ActiveRunEntity => ({
   last_latitude: r.last?.lat ?? null,
   last_longitude: r.last?.lon ?? null,
   last_fix_at: r.last?.t ?? null,
+  lap_started_s: r.lapStartSec,
+  lap_started_m: r.lapStartDist,
 });
 
 const writeProgress = async (db: SqlExecutor, r: Run, elapsedSec: number) => {
   await saveSessionHeader(db, {
     id: r.sessionId, programId: r.programId, programName: r.programName, startedAt: r.startedAt, time: elapsedSec, dist: r.dist,
   });
-  await appendSessionDetails(db, r.sessionId, { steps: r.results, kmSplits: r.kmSplits, track: r.track });
+  await appendSessionDetails(db, r.sessionId, { steps: r.results, kmSplits: r.kmSplits, laps: r.laps, track: r.track });
 };
 
 export async function beginRun(db: SqlExecutor, r: Run, elapsedSec: number) {
@@ -100,6 +102,9 @@ export async function loadRun(db: SqlExecutor): Promise<Run | null> {
       : null,
     results: details.steps,
     kmSplits: details.kmSplits,
+    laps: details.laps,
+    lapStartSec: e.lap_started_s,
+    lapStartDist: e.lap_started_m,
     track: details.track,
     recent: [],
     accuracy: null,

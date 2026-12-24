@@ -4,7 +4,7 @@ App de course à pied pour iPhone (Expo SDK 58, React Native, TypeScript). Texte
 
 ## Architecture
 
-L'interface se reconstruit en couches. Déjà en place : l'écran Programmes (`src/ui/screens/Programs.tsx`), sur lequel l'app s'ouvre pour l'instant, et la création ou modification d'un programme (`ProgramEditor.tsx`). La barre du bas (`TabBar`) mène à Accueil, Séance et Programmes ; Accueil et Séance sont encore vides (`Blank` dans `App.tsx`), et « Démarrer » attend l'écran de course.
+L'interface se reconstruit en couches. Déjà en place : l'écran Programmes (`src/ui/screens/Programs.tsx`), sur lequel l'app s'ouvre pour l'instant, la création ou modification d'un programme (`ProgramEditor.tsx`), et l'onglet Séance : choix d'une course libre ou d'un programme (`Seance.tsx`), course en cours (`Run.tsx`, tours à la main en course libre) et bilan à enregistrer (`RunSummary.tsx`). La barre du bas (`TabBar`) mène à Accueil, Séance et Programmes ; Accueil est encore vide (`Blank` dans `App.tsx`).
 
 | Dossier | Rôle | Peut importer |
 |---|---|---|
@@ -33,7 +33,7 @@ L'interface se reconstruit en couches. Déjà en place : l'écran Programmes (`s
 **Règle : pas de JSON en base.** Chaque donnée a sa colonne, chaque liste a sa table fille avec une colonne `position`. Le JSON ne sert qu'au fichier de sauvegarde exporté, dont le format (`Backup`) doit rester relisible.
 
 - `programs` → `program_blocks` → `program_steps`, et `program_exercises`
-- `sessions` → `session_steps`, `session_km_splits`, `session_track_points`
+- `sessions` → `session_steps`, `session_km_splits`, `session_laps` (tours coupés à la main), `session_track_points`
 - `active_run` (0 ou 1 ligne) → `active_run_steps`
 - `goals`, `settings` : une seule ligne (`id = 1`)
 
@@ -81,11 +81,12 @@ Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessine
 - `Form` (`Title`, `Choices`, `Input`, `Stepper`, `Close`, `Footer`)
 - `StepRow` (étape sur la ligne verticale, `Rail` pour la ligne, `Act` pour un lien d'action, `RepeatBox` et `RepeatHead` pour une répétition), `Sheet` (panneau qui monte du bas), `StepSheet` (ajouter ou régler une étape)
 - `TabBar` : la barre du bas. Elle tient la marge du bas de l'écran ; l'éditeur la recouvre. Icônes plates : tracés Material Symbols Rounded remplis, avec `react-native-svg`
-- `Profile` : le dessin d'une séance, pour l'accueil et la planification seulement. La liste des programmes montre `summary()`, le détail et l'éditeur la ligne verticale
+- `Profile` : le dessin d'une séance, pour l'accueil, la planification et l'avancement d'une course (`steps` et `current`). La liste des programmes montre `summary()`, le détail et l'éditeur la ligne verticale
+- `RunMap` : toute carte de course. Tracé orange à bord blanc, départ vert, arrivée à damier ; `live` suit le coureur. Style dans `src/ui/mapStyle.ts`. Garder la mention OpenStreetMap.
+- `RunParts` : chiffres (`Stat`), boutons ronds (`Round`, `Controls`), précision du GPS, tableau des tours
 
 Encore dans `redesign/components/` :
 - `MonthGrid`
-- `RunMap` : toute carte de course. Tracé orange à bord blanc, départ vert, arrivée à damier ; style dans `mapStyle.ts`. Garder la mention OpenStreetMap.
 - `Activity`, `Performance`, `Calendar` : blocs de l'accueil
 
 **Toujours prévoir** : l'état vide, les libellés d'accessibilité, et un message qui dit comment corriger une erreur.

@@ -37,6 +37,7 @@ export type SessionStepEntity = {
   pace_max_s: number | null;
 };
 export type SessionKmSplitEntity = { session_id: string; position: number; pace_s: number };
+export type SessionLapEntity = { session_id: string; position: number; duration_s: number; distance_m: number };
 export type SessionTrackPointEntity = { session_id: string; position: number; latitude: number; longitude: number };
 
 export type ActiveRunEntity = {
@@ -53,6 +54,8 @@ export type ActiveRunEntity = {
   last_latitude: number | null;
   last_longitude: number | null;
   last_fix_at: number | null;
+  lap_started_s: number;
+  lap_started_m: number;
 };
 export type ActiveRunStepEntity = {
   run_id: 1;

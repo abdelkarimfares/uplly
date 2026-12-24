@@ -63,6 +63,21 @@ const labels = [
   text('place', 'place', M.text, 12, 'Noto Sans Regular', {}, is('class', 'town', 'village', 'suburb', 'quarter', 'neighbourhood')),
 ];
 
+const START = { 'circle-radius': 7, 'circle-color': '#8DC03F', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#15171A' };
+const glyphs = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+
+/** Le fond seul : la course en direct y ajoute son tracé, qui change à chaque position */
+export const baseStyle = (): StyleSpecification =>
+  ({ version: 8, glyphs, sources: { [SRC]: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } }, layers: [...base, ...labels] }) as unknown as StyleSpecification;
+
+/** Tracé en direct : bord blanc, trait orange, départ vert (à poser au-dessus du fond) */
+export const LIVE = {
+  edge: { 'line-color': '#FFFFFF', 'line-width': 8 },
+  line: { 'line-color': M.route, 'line-width': 5 },
+  round: { 'line-join': 'round', 'line-cap': 'round' },
+  start: START,
+} as const;
+
 /** Style complet : le fond, puis le tracé (bord blanc, trait orange) et le point de départ vert */
 export function runStyle(track: [number, number][]): StyleSpecification {
   const coordinates = track.map(([lat, lon]) => [lon, lat]);
@@ -71,7 +86,7 @@ export function runStyle(track: [number, number][]): StyleSpecification {
     ({ id, type: 'line', source: 'run', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': color, 'line-width': width } });
   return {
     version: 8,
-    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    glyphs,
     sources: {
       [SRC]: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
       run: feature({ type: 'LineString', coordinates }),
@@ -81,7 +96,7 @@ export function runStyle(track: [number, number][]): StyleSpecification {
       ...base,
       stroke('run-edge', '#FFFFFF', 8),
       stroke('run', M.route, 5),
-      { id: 'start', type: 'circle', source: 'start', paint: { 'circle-radius': 7, 'circle-color': '#8DC03F', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#15171A' } },
+      { id: 'start', type: 'circle', source: 'start', paint: START },
       ...labels,
     ] as unknown as LayerSpecification[],
   } as StyleSpecification;

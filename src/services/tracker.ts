@@ -2,11 +2,11 @@
 // Doit être importé par index.ts avant l'interface.
 import { storage } from '../data';
 import { getData, publishSession } from '../data/store';
-import { Program, Run, Session, activeSec, addPoint, endRun, newRun, pauseRun, resumeRun, skipStep, stepInfo, tickRun } from '../domain';
+import { Program, Run, Session, activeSec, addLap, addPoint, endRun, newRun, pauseRun, resumeRun, skipStep, stepInfo, tickRun } from '../domain';
 import { onGps, startGps, stopGps } from './gps';
 import { hush, say } from './voice';
 
-export { requestPermissions } from './gps';
+export { requestPermissions, watchFix } from './gps';
 
 let run: Run | null = null;
 let lastSave = 0;
@@ -21,7 +21,7 @@ function persist(force = false) {
   if (!run || (!force && now - lastSave < 15000)) return;
   lastSave = now;
   // Copie : l'écriture est asynchrone alors que la course continue d'avancer
-  const snapshot = { ...run, results: [...run.results], kmSplits: [...run.kmSplits], track: [...run.track] };
+  const snapshot = { ...run, results: [...run.results], kmSplits: [...run.kmSplits], laps: [...run.laps], track: [...run.track] };
   storage.saveRunProgress(snapshot, activeSec(run, now)).catch((e) => console.warn('Course non sauvegardée', e));
 }
 const changed = () => { persist(true); emit(); };
@@ -53,8 +53,9 @@ export async function ensureGps() {
   if (run) try { await startGps(); } catch {}
 }
 
-export async function start(p: Program | null) {
-  await startGps();
+/** Sans GPS (position refusée), la course compte le temps seulement */
+export async function start(p: Program | null, gps = true) {
+  if (gps) await startGps();
   const r = newRun(p, Date.now(), say);
   run = r;
   try {
@@ -77,11 +78,19 @@ export function resume() {
   resumeRun(run, Date.now(), say);
   changed();
 }
+export function lap() {
+  if (!run || run.pausedAt) return;
+  addLap(run, Date.now(), say);
+  changed();
+}
 export function skip() {
   if (!run) return;
   skipStep(run, Date.now(), say);
   changed();
 }
+/** La séance telle qu'elle serait enregistrée maintenant, sans arrêter la course */
+export const preview = () => (run ? endRun(run, Date.now()) : null);
+
 /** Écrit en base avant d'arrêter la course : si l'écriture échoue, elle continue et on peut réessayer. */
 export async function finish(save: boolean): Promise<Session | null> {
   const r = run;

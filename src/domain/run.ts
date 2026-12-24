@@ -3,7 +3,7 @@
 import { fmtDist, fmtDur, fmtPace, paceRange } from './format';
 import { haversine } from './geo';
 import { FlatStep, Program, flatten, uid } from './program';
-import { LatLon, RecordedSession, StepResult, verdict } from './session';
+import { Lap, LatLon, RecordedSession, StepResult, bestLap, pace, verdict } from './session';
 
 export type Say = (text: string) => void;
 export type GpsPoint = { lat: number; lon: number; t: number; accuracy: number | null };
@@ -26,6 +26,9 @@ export type Run = {
   results: StepResult[];
   kmSplits: number[];
   lastKmSec: number;
+  laps: Lap[];
+  lapStartSec: number;
+  lapStartDist: number;
   said10: boolean;
   lastAlertSec: number;
   accuracy: number | null; // non enregistré
@@ -161,7 +164,7 @@ export function newRun(p: Program | null, now: number, say: Say): Run {
     sessionId: uid(), programId: p?.id, programName: p?.name ?? 'Course libre', steps,
     startedAt: now, pauseAcc: 0, pausedAt: null,
     stepIdx: 0, stepStartSec: 0, stepStartDist: 0, dist: 0, last: null, recent: [], track: [],
-    results: [], kmSplits: [], lastKmSec: 0, said10: false, lastAlertSec: 0, accuracy: null,
+    results: [], kmSplits: [], lastKmSec: 0, laps: [], lapStartSec: 0, lapStartDist: 0, said10: false, lastAlertSec: 0, accuracy: null,
   };
   if (steps[0]) announce(steps[0], say);
   else say("Course libre. C'est parti !");
@@ -180,6 +183,17 @@ export function resumeRun(r: Run, now: number, say: Say) {
   r.last = null;
   say('Reprise.');
 }
+/** Coupe un tour : il commence maintenant */
+export function addLap(r: Run, now: number, say: Say) {
+  const sec = activeSec(r, now);
+  const lap = { time: Math.max(0, sec - r.lapStartSec), dist: Math.max(0, r.dist - r.lapStartDist) };
+  r.laps.push(lap);
+  r.lapStartSec = sec;
+  r.lapStartDist = r.dist;
+  const p = pace(lap);
+  say(`Tour ${r.laps.length}. ${durWords(Math.round(lap.time))}${p ? `. Allure ${paceWords(p)}` : ''}.`);
+}
+
 export const skipStep = (r: Run, now: number, say: Say) => advance(r, activeSec(r, now), say);
 
 /** La séance à enregistrer. Ne change pas la course : si l'écriture échoue, elle continue. */
@@ -193,6 +207,8 @@ export function endRun(run: Run, now: number): RecordedSession {
     time: Math.round(sec), dist: Math.round(r.dist),
     steps: r.results,
     kmSplits: partial > 200 ? [...r.kmSplits, Math.round(((sec - r.lastKmSec) / partial) * 1000)] : [...r.kmSplits],
+    // Le dernier tour s'arrête à la fin de la course
+    laps: r.laps.length ? [...r.laps, { time: Math.max(0, sec - r.lapStartSec), dist: Math.max(0, r.dist - r.lapStartDist) }] : [],
     track: [...r.track],
   };
 }
@@ -212,3 +228,28 @@ export const stepInfo = (r: Run, now: number) => {
     paceTxt: fmtPace(currentPace(r)),
   };
 };
+
+/** Tours d'une course en cours : celui qui court, puis les précédents, du plus récent au plus ancien */
+export function liveLaps(r: Run, now: number) {
+  const sec = activeSec(r, now);
+  const current = { n: r.laps.length + 1, time: sec - r.lapStartSec, dist: r.dist - r.lapStartDist };
+  const best = bestLap(r.laps);
+  return { current, done: r.laps.map((l, i) => ({ ...l, n: i + 1, best: i === best })).reverse() };
+}
+
+/** Avancement d'un programme : temps écoulé et temps restant estimé */
+export function planProgress(r: Run, now: number) {
+  const sec = activeSec(r, now);
+  const s = r.steps[r.stepIdx];
+  const left = s ? Math.max(0, s.dur - (sec - r.stepStartSec)) : 0;
+  return { sec, left: left + r.steps.slice(r.stepIdx + 1).reduce((a, x) => a + x.dur, 0) };
+}
+
+/** Où placer l'allure du moment par rapport à la cible, de 0 (lent, à gauche) à 1 (rapide) */
+export function paceGauge(p: number | undefined, s: { paceMin?: number; paceMax?: number }) {
+  if (!s.paceMin || !s.paceMax) return null;
+  const margin = Math.max(20, s.paceMax - s.paceMin);
+  const slow = s.paceMax + margin, fast = s.paceMin - margin;
+  const at = (x: number) => Math.min(1, Math.max(0, (slow - x) / (slow - fast)));
+  return { from: at(s.paceMax), to: at(s.paceMin), me: p ? at(p) : undefined, verdict: verdict(p, s) };
+}

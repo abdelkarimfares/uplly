@@ -1,6 +1,6 @@
-import { KINDS, LatLon, RecordedSession, Session, StepResult } from '../../domain';
+import { KINDS, Lap, LatLon, RecordedSession, Session, StepResult } from '../../domain';
 import { SqlExecutor, insertMany } from '../db/executor';
-import { SessionEntity, SessionKmSplitEntity, SessionStepEntity, SessionTrackPointEntity } from '../entities';
+import { SessionEntity, SessionKmSplitEntity, SessionLapEntity, SessionStepEntity, SessionTrackPointEntity } from '../entities';
 import { groupBy } from './groupBy';
 
 const toStepResult = (e: SessionStepEntity): StepResult => ({
@@ -14,6 +14,7 @@ const toStepResult = (e: SessionStepEntity): StepResult => ({
   paceMin: e.pace_min_s ?? undefined,
   paceMax: e.pace_max_s ?? undefined,
 });
+const toLap = (e: SessionLapEntity): Lap => ({ time: e.duration_s, dist: e.distance_m });
 const toLatLon = (e: SessionTrackPointEntity): LatLon => [e.latitude, e.longitude];
 
 // Séances terminées, de la plus récente à la plus ancienne, sans leur trace GPS.
@@ -24,6 +25,7 @@ export async function listSessions(db: SqlExecutor): Promise<Session[]> {
   );
   const steps = groupBy(await db.getAllAsync<SessionStepEntity>('SELECT * FROM session_steps ORDER BY session_id, position', []), (x) => x.session_id);
   const splits = groupBy(await db.getAllAsync<SessionKmSplitEntity>('SELECT * FROM session_km_splits ORDER BY session_id, position', []), (x) => x.session_id);
+  const laps = groupBy(await db.getAllAsync<SessionLapEntity>('SELECT * FROM session_laps ORDER BY session_id, position', []), (x) => x.session_id);
   return sessions.map((s) => ({
     id: s.id,
     programId: s.program_id ?? undefined,
@@ -33,6 +35,7 @@ export async function listSessions(db: SqlExecutor): Promise<Session[]> {
     dist: s.distance_m,
     steps: (steps.get(s.id) ?? []).map(toStepResult),
     kmSplits: (splits.get(s.id) ?? []).map((x) => x.pace_s),
+    laps: (laps.get(s.id) ?? []).map(toLap),
   }));
 }
 
@@ -42,20 +45,22 @@ export async function listRecordedSessions(db: SqlExecutor): Promise<RecordedSes
   return sessions.map((s) => ({ ...s, track: (points.get(s.id) ?? []).map(toLatLon) }));
 }
 
-export type SessionDetails = { steps: StepResult[]; kmSplits: number[]; track: LatLon[] };
+// `laps` manque dans les séances d'avant les tours (anciennes sauvegardes)
+export type SessionDetails = { steps: StepResult[]; kmSplits: number[]; laps?: Lap[]; track: LatLon[] };
 
-export async function getSessionDetails(db: SqlExecutor, id: string): Promise<SessionDetails> {
+export async function getSessionDetails(db: SqlExecutor, id: string): Promise<Required<SessionDetails>> {
   const steps = await db.getAllAsync<SessionStepEntity>('SELECT * FROM session_steps WHERE session_id = ? ORDER BY position', [id]);
   const splits = await db.getAllAsync<SessionKmSplitEntity>('SELECT * FROM session_km_splits WHERE session_id = ? ORDER BY position', [id]);
+  const laps = await db.getAllAsync<SessionLapEntity>('SELECT * FROM session_laps WHERE session_id = ? ORDER BY position', [id]);
   const points = await db.getAllAsync<SessionTrackPointEntity>('SELECT * FROM session_track_points WHERE session_id = ? ORDER BY position', [id]);
-  return { steps: steps.map(toStepResult), kmSplits: splits.map((x) => x.pace_s), track: points.map(toLatLon) };
+  return { steps: steps.map(toStepResult), kmSplits: splits.map((x) => x.pace_s), laps: laps.map(toLap), track: points.map(toLatLon) };
 }
 
 // Ces listes ne font que s'allonger pendant une course : seules les nouvelles lignes sont écrites.
 export async function appendSessionDetails(db: SqlExecutor, id: string, d: SessionDetails) {
   const count = async (table: string) =>
     (await db.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE session_id = ?`, [id]))!.n;
-  const [steps, splits, points] = [await count('session_steps'), await count('session_km_splits'), await count('session_track_points')];
+  const [steps, splits, laps, points] = [await count('session_steps'), await count('session_km_splits'), await count('session_laps'), await count('session_track_points')];
 
   await insertMany<SessionStepEntity>(
     db,
@@ -80,6 +85,12 @@ export async function appendSessionDetails(db: SqlExecutor, id: string, d: Sessi
     ['session_id', 'position', 'pace_s'],
     d.kmSplits.slice(splits).map((pace_s, i) => ({ session_id: id, position: splits + i, pace_s })),
   );
+  await insertMany<SessionLapEntity>(
+    db,
+    'session_laps',
+    ['session_id', 'position', 'duration_s', 'distance_m'],
+    (d.laps ?? []).slice(laps).map((l, i) => ({ session_id: id, position: laps + i, duration_s: l.time, distance_m: l.dist })),
+  );
   await insertMany<SessionTrackPointEntity>(
     db,
     'session_track_points',
@@ -88,7 +99,7 @@ export async function appendSessionDetails(db: SqlExecutor, id: string, d: Sessi
   );
 }
 
-export type SessionHeader = Omit<Session, 'steps' | 'kmSplits'>;
+export type SessionHeader = Omit<Session, 'steps' | 'kmSplits' | 'laps'>;
 
 export async function saveSessionHeader(db: SqlExecutor, s: SessionHeader) {
   await db.runAsync(
