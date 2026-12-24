@@ -87,6 +87,13 @@ const USUAL: Record<Kind, number> = { wu: 435, ez: 430, run: 345, stride: 270, r
 export const usualPace = (x: Pick<Step, 'kind' | 'paceMin' | 'paceMax'>) => (x.paceMin ? (x.paceMin + (x.paceMax ?? x.paceMin)) / 2 : USUAL[x.kind]);
 /** À appeler après chaque changement : remet à jour la durée estimée d'une étape en distance */
 export const estimate = (x: Step): Step => (x.meters ? { ...x, dur: Math.max(1, Math.round((x.meters / 1000) * usualPace(x))) } : x);
+
+const NEW_DUR: Record<Kind, number> = { wu: 900, ez: 1800, run: 480, stride: 20, rec: 120, walk: 120, cd: 600 };
+/** Étape proposée quand on en ajoute une */
+export const newStep = (kind: Kind): Step => ({ type: 'step', kind, dur: NEW_DUR[kind] });
+/** Type proposé après l'étape précédente : échauffement, puis course et récupération en alternance */
+export const nextKind = (prev?: Kind): Kind => (!prev ? 'wu' : prev === 'run' || prev === 'stride' ? 'rec' : 'run');
+
 export function flatten(p: Program): FlatStep[] {
   const out: FlatStep[] = [];
   for (const b of p.blocks) {

@@ -7,6 +7,8 @@ export const T = {
   ink: '#15171A',
   mut: '#5D646B',
   line: '#DFE2E4',
+  rail: '#CDD2D5', // ligne verticale d'une séance
+  hint: '#8A9198', // texte d'attente d'un grand titre (27 px) seulement
   accent: '#C4321F',
   accentSoft: '#EBB9B1',
   good: '#22766B',

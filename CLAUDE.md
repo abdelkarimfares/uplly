@@ -73,13 +73,14 @@ Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessine
 
 **Mise en page** : marge `GUTTER` (20). Coins 12 à 16. Zones à toucher de 44 px au moins (40 pour les puces). Doit rester lisible à 320 px de large.
 
-**Écrans de saisie** : « Annuler » en haut à gauche, puis le titre. En bas, une barre fixe avec une phrase qui résume le choix ou dit ce qui manque, et un seul bouton rouge.
+**Écrans de saisie** : en haut, le titre à gauche et la croix (`Close`) à droite, sur la même ligne. Pour un programme, le nom à saisir sert de titre. En bas, une barre fixe (`Footer`) avec une phrase qui résume le choix ou dit ce qui manque, et un seul bouton rouge.
 
 **Écrans de saisie, sortie** : demander confirmation avant de supprimer, et avant de quitter avec des changements non enregistrés (`sameProgram` pour un programme).
 
 **Composants à réutiliser**, dans `src/ui/components/` :
-- `Form` (`Title`, `Choices`, `Input`, `Stepper`), `StepRow` (`Act` pour un lien d'action)
-- `Profile` : le dessin d'une séance, à montrer partout où un programme apparaît
+- `Form` (`Title`, `Choices`, `Input`, `Stepper`, `Close`, `Footer`)
+- `StepRow` (étape sur la ligne verticale, `Rail` pour la ligne, `Act` pour un lien d'action), `StepSheet` (panneau pour ajouter ou régler une étape)
+- `Profile` : le dessin d'une séance, à montrer partout où un programme apparaît, sauf dans l'éditeur
 
 Encore dans `redesign/components/` :
 - `MonthGrid`, `TabBar`

@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { Block, LapError, Program, Step, cleanProgram, durText, fromText, hasDist, hm, sameProgram, toText, totalDur, uid } from '../../domain';
-import { Choices, Input, Title } from '../components/Form';
-import Profile from '../components/Profile';
-import StepRow, { Act, Tools } from '../components/StepRow';
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Block, LapError, Program, Step, cleanProgram, durText, fromText, hasDist, hm, newStep, nextKind, sameProgram, toText, totalDur, uid } from '../../domain';
+import { Close, Footer, Input, Title } from '../components/Form';
+import StepRow, { Act, Rail, Tools } from '../components/StepRow';
+import StepSheet from '../components/StepSheet';
 import { GUTTER, T } from '../theme';
 
 export type ProgramEditorProps = {
@@ -15,7 +15,8 @@ export type ProgramEditorProps = {
 };
 
 const MODEL = '1. Échauffement : 15 min, 7:00–7:30/km\n2. Répéter 3 fois :\n   • Course : 8 min, 5:45–5:55/km\n   • Récupération : 2 min, trot\n3. Retour au calme : 10 min, allure libre';
-const step = (kind: Step['kind'], dur: number, note?: string): Step => ({ type: 'step', kind, dur, note });
+/** Étape ouverte dans le panneau : bloc i, et j si elle est dans une répétition */
+type Target = { i: number; j?: number; step: Step; isNew?: boolean };
 
 function swap<X>(l: X[], i: number, j: number) {
   const n = [...l];
@@ -25,35 +26,47 @@ function swap<X>(l: X[], i: number, j: number) {
 const put = <X,>(l: X[], i: number, x: X) => l.map((y, k) => (k === i ? x : y));
 const drop = <X,>(l: X[], i: number) => l.filter((_, k) => k !== i);
 
-/** Créer ou modifier un programme : étapes à régler au doigt, ou séance écrite en texte */
+/** Créer ou modifier un programme : une ligne verticale d'étapes, ou la séance écrite en texte */
 export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, onClose }: ProgramEditorProps) {
   const [id] = useState(() => program?.id ?? uid()); // fixe : enregistrer deux fois ne crée pas de double
   const [name, setName] = useState(program?.name ?? '');
   const [goal, setGoal] = useState(program?.goal ?? '');
   const [after, setAfter] = useState((program?.after ?? []).join('\n'));
-  const [blocks, setBlocks] = useState<Block[]>(() => program?.blocks ?? fromText(MODEL).blocks);
-  const [open, setOpen] = useState(''); // « 1 » ou « 1.0 » dans une répétition
+  const [showAfter, setShowAfter] = useState(!!after);
+  const [blocks, setBlocks] = useState<Block[]>(program?.blocks ?? []);
+  const [target, setTarget] = useState<Target | null>(null);
+  const [options, setOptions] = useState(-1); // répétition dont on voit « Monter, Descendre, Supprimer »
   const [mode, setMode] = useState<'steps' | 'text'>('steps');
   const [text, setText] = useState('');
   const [errors, setErrors] = useState<LapError[]>([]);
 
-  const toggle = (k: string) => setOpen(open === k ? '' : k);
   const write = (t: string) => {
     const r = fromText(t);
     setText(t);
     setErrors(r.errors);
     setBlocks(r.blocks);
   };
-  const change = (m: 'steps' | 'text') => {
-    if (m === mode || errors.length) return; // on garde le texte tant qu'il reste une ligne à corriger
-    if (m === 'text') setText(toText(blocks));
-    setOpen('');
-    setMode(m);
+  const change = () => {
+    if (errors.length) return; // on garde le texte tant qu'il reste une ligne à corriger
+    if (mode === 'steps') setText(toText(blocks));
+    setOptions(-1);
+    setMode(mode === 'steps' ? 'text' : 'steps');
   };
-  const add = (b: Block) => {
-    setBlocks([...blocks, b]);
-    setOpen(b.type === 'step' ? String(blocks.length) : `${blocks.length}.0`);
+
+  /** Change la liste où se trouve l'étape ouverte : la séance, ou les étapes d'une répétition */
+  const edit = ({ i, j }: Target, f: <X extends Block>(l: X[], k: number) => X[]) => {
+    const b = blocks[i];
+    setBlocks(j === undefined ? f(blocks, i) : b.type === 'repeat' ? put(blocks, i, { ...b, steps: f(b.steps, j) }) : blocks);
+    setTarget(null);
   };
+  const siblings = target ? (target.j === undefined ? blocks : (blocks[target.i] as Extract<Block, { type: 'repeat' }>).steps) : [];
+  const at = target ? target.j ?? target.i : 0;
+  const addStep = () => {
+    const last = blocks[blocks.length - 1];
+    const kind = last?.type === 'repeat' ? 'cd' : nextKind(last?.kind);
+    setTarget({ i: blocks.length, step: newStep(kind), isNew: true });
+  };
+  const addRepeat = () => setBlocks([...blocks, { type: 'repeat', times: 4, steps: [{ type: 'step', kind: 'run', dur: 60 }, { type: 'step', kind: 'rec', dur: 60, note: 'Trot' }] }]);
 
   const current: Program = { ...program, id, name, goal, after: after.split('\n'), blocks };
   const [initial] = useState(current);
@@ -67,23 +80,34 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
       { text: 'Quitter', style: 'destructive', onPress: onClose },
     ]);
   };
-  const remove = (p: Program) =>
-    Alert.alert(`Supprimer « ${p.name} » ?`, 'Tes séances passées restent dans ton historique.', [
+  const confirmDelete = (title: string, message: string | undefined, onPress: () => void) =>
+    Alert.alert(title, message, [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => onDelete?.(p) },
+      { text: 'Supprimer', style: 'destructive', onPress },
     ]);
 
   return (
     <View style={{ flex: 1, backgroundColor: T.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 28 }}>
-        <View style={{ alignSelf: 'flex-start' }}><Act title="Annuler" color={T.accent} onPress={leave} /></View>
-        <Text style={{ fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5, color: T.ink }}>{program ? 'Modifier le programme' : 'Nouveau programme'}</Text>
-        <Input label="Nom" value={name} onChangeText={setName} placeholder="Seuil 3 × 8 min" />
-        <Input label="But (facultatif)" value={goal} onChangeText={setGoal} placeholder="Tenir plus vite plus longtemps" />
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingTop: 6 }}>
+          <TextInput
+            accessibilityLabel="Nom du programme" value={name} onChangeText={(t) => setName(t.replace(/\n/g, ' '))} placeholder="Nom du programme" placeholderTextColor={T.hint}
+            multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
+            style={{ flex: 1, minWidth: 0, minHeight: 44, paddingTop: 5, paddingBottom: 5, paddingHorizontal: 0, fontSize: 27, lineHeight: 34, fontWeight: '800', letterSpacing: -0.5, color: T.ink }}
+          />
+          <Close onPress={leave} />
+        </View>
+        <TextInput
+          accessibilityLabel="But, facultatif" value={goal} onChangeText={(t) => setGoal(t.replace(/\n/g, ' '))} placeholder="Ajouter un but (facultatif)" placeholderTextColor={T.mut}
+          multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
+          style={{ minHeight: 44, paddingTop: 11, paddingBottom: 11, paddingHorizontal: 0, fontSize: 16, lineHeight: 22, color: T.ink }}
+        />
+        <View style={{ height: 8, marginTop: 10, marginHorizontal: -GUTTER, backgroundColor: T.band }} />
 
-        <Title>Séance</Title>
-        <Choices items={[['steps', 'Étapes'], ['text', 'Texte']]} value={mode} onChange={change} />
-        {blocks.length ? <View style={{ marginTop: 18, marginBottom: 8, borderBottomWidth: 1, borderBottomColor: T.line }}><Profile program={draft} height={64} /></View> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 4 }}>
+          <Text accessibilityRole="header" style={{ fontSize: 18, fontWeight: '800', color: T.ink }}>Séance</Text>
+          <Act title={mode === 'steps' ? 'Écrire en texte' : 'Revenir aux étapes'} color={errors.length ? T.mut : T.accent} onPress={change} />
+        </View>
 
         {mode === 'text' ? (
           <View>
@@ -96,82 +120,100 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
             ))}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Act title="Insérer • " color={T.accent} onPress={() => write(`${text.replace(/\s+$/, '')}\n   • `)} />
-              <Act title="Remettre l’exemple" color={T.accent} onPress={() => write(MODEL)} />
+              {text.trim() ? null : <Act title="Utiliser l’exemple" color={T.accent} onPress={() => write(MODEL)} />}
             </View>
           </View>
         ) : (
           <View>
+            {blocks.length ? null : (
+              <Rail first dashed mark={<View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: T.hint }} />}>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 16, lineHeight: 21, fontWeight: '700', color: T.ink }}>Aucune étape</Text>
+                  <Text style={{ fontSize: 15, lineHeight: 21, color: T.mut }}>Commence par un échauffement</Text>
+                </View>
+              </Rail>
+            )}
             {blocks.map((b, i) => {
-              const tools = {
-                onUp: i ? () => { setBlocks(swap(blocks, i, i - 1)); setOpen(open.replace(/^\d+/, String(i - 1))); } : undefined,
-                onDown: i < blocks.length - 1 ? () => { setBlocks(swap(blocks, i, i + 1)); setOpen(open.replace(/^\d+/, String(i + 1))); } : undefined,
-                onDelete: () => { setBlocks(drop(blocks, i)); setOpen(''); },
-              };
-              if (b.type === 'step') return <Panel key={i} on={open === String(i)}><StepRow step={b} mark={`${i + 1}.`} open={open === String(i)} onToggle={() => toggle(String(i))} onChange={(x) => setBlocks(put(blocks, i, x))} {...tools} /></Panel>;
-              const set = (p: Partial<typeof b>) => setBlocks(put(blocks, i, { ...b, ...p }));
+              if (b.type === 'step') return <StepRow key={i} step={b} first={!i} onPress={() => setTarget({ i, step: b })} />;
+              const times = (n: number) => setBlocks(put(blocks, i, { ...b, times: n }));
+              const move = (to: number) => { setBlocks(swap(blocks, i, to)); setOptions(to); };
               return (
-                <View key={i} style={{ marginVertical: 6, borderRadius: 16, backgroundColor: T.band, paddingVertical: 6, paddingHorizontal: 12, marginHorizontal: -12 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 50 }}>
-                    <Text style={{ width: 24, fontSize: 16, fontWeight: '700', color: T.mut }}>{i + 1}.</Text>
-                    <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontSize: 18, fontWeight: '800', color: T.ink }}>Répéter {b.times} fois</Text>
-                    <Times sign="−" label="Une répétition de moins" disabled={b.times <= 1} onPress={() => set({ times: b.times - 1 })} />
-                    <Times sign="+" label="Une répétition de plus" disabled={b.times >= 99} onPress={() => set({ times: b.times + 1 })} />
-                  </View>
-                  <View style={{ paddingLeft: 24 }}>
-                    {b.steps.map((x, j) => {
-                      const k = `${i}.${j}`;
-                      return (
-                        <StepRow
-                          key={j} step={x} mark="•" open={open === k} onToggle={() => toggle(k)}
-                          onChange={(y) => set({ steps: put(b.steps, j, y) })}
-                          onUp={j ? () => { set({ steps: swap(b.steps, j, j - 1) }); setOpen(`${i}.${j - 1}`); } : undefined}
-                          onDown={j < b.steps.length - 1 ? () => { set({ steps: swap(b.steps, j, j + 1) }); setOpen(`${i}.${j + 1}`); } : undefined}
-                          onDelete={b.steps.length > 1 ? () => { set({ steps: drop(b.steps, j) }); setOpen(''); } : undefined}
+                <View key={i} style={{ borderRadius: 16, backgroundColor: T.band, paddingHorizontal: 12, marginHorizontal: -12 }}>
+                  <Rail first={!i} mark={<View style={{ minWidth: 26, height: 24, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.ink, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>×{b.times}</Text></View>}>
+                    <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontSize: 16, fontWeight: '800', color: T.ink }}>Répéter {b.times} fois</Text>
+                    <Times sign="−" label="Une répétition de moins" disabled={b.times <= 1} onPress={() => times(b.times - 1)} />
+                    <Times sign="+" label="Une répétition de plus" disabled={b.times >= 99} onPress={() => times(b.times + 1)} />
+                  </Rail>
+                  {b.steps.map((x, j) => <StepRow key={j} step={x} onPress={() => setTarget({ i, j, step: x })} />)}
+                  <Rail minHeight={48}>
+                    <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
+                      <Act title="+ Étape à répéter" color={T.accent} onPress={() => setTarget({ i, j: b.steps.length, step: newStep(nextKind(b.steps[b.steps.length - 1]?.kind)), isNew: true })} />
+                      <Act title={options === i ? 'Fermer' : 'Options'} onPress={() => setOptions(options === i ? -1 : i)} />
+                    </View>
+                  </Rail>
+                  {options === i ? (
+                    <Rail minHeight={48}>
+                      <View style={{ flex: 1 }}>
+                        <Tools
+                          onUp={i ? () => move(i - 1) : undefined}
+                          onDown={i < blocks.length - 1 ? () => move(i + 1) : undefined}
+                          onDelete={() => confirmDelete('Supprimer cette répétition ?', 'Ses étapes seront supprimées aussi.', () => { setBlocks(drop(blocks, i)); setOptions(-1); })}
                         />
-                      );
-                    })}
-                    <View style={{ alignSelf: 'flex-start' }}><Act title="+ Étape à répéter" color={T.accent} onPress={() => { set({ steps: [...b.steps, step('rec', 60, 'Trot')] }); setOpen(`${i}.${b.steps.length}`); }} /></View>
-                    <Tools remove="Tout supprimer" {...tools} />
-                  </View>
+                      </View>
+                    </Rail>
+                  ) : null}
                 </View>
               );
             })}
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <Big title="+ Étape" onPress={() => add(step('ez', 600))} />
-              <Big title="+ Répétition" onPress={() => add({ type: 'repeat', times: 4, steps: [step('run', 60), step('rec', 60, 'Trot')] })} />
-            </View>
+            <Rail last dashed={!blocks.length} minHeight={72} mark={<View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: T.ink, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', width: 10, height: 2, backgroundColor: T.ink }} /><View style={{ position: 'absolute', width: 2, height: 10, backgroundColor: T.ink }} /></View>}>
+              <View style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
+                <Big title="Étape" label="Ajouter une étape" onPress={addStep} />
+                <Big title="Répétition" label="Ajouter une répétition" onPress={addRepeat} />
+              </View>
+            </Rail>
           </View>
         )}
 
-        <Title>Après la course</Title>
-        <Input label="Sans GPS, un exercice par ligne (facultatif)" value={after} onChangeText={setAfter} multiline placeholder="Gainage 10 min" style={{ minHeight: 84 }} />
-        {program && onDelete ? <View style={{ marginTop: 20, flexDirection: 'row' }}><Big title="Supprimer le programme" color={T.accent} onPress={() => remove(program)} /></View> : null}
+        {showAfter ? (
+          <View>
+            <Title>Après la course</Title>
+            <Input bare autoFocus={!after} label="Exercices après la course, un par ligne" value={after} onChangeText={setAfter} multiline placeholder={'Un exercice par ligne\nGainage 10 min'} style={{ minHeight: 84 }} />
+          </View>
+        ) : blocks.length ? (
+          <View style={{ alignSelf: 'flex-start', marginLeft: mode === 'steps' ? 36 : 0 }}><Act title="+ Exercice après la course" color={T.accent} onPress={() => setShowAfter(true)} /></View>
+        ) : null}
+        {program && onDelete ? (
+          <View style={{ marginTop: 20, flexDirection: 'row' }}>
+            <Big title="Supprimer le programme" color={T.accent} onPress={() => confirmDelete(`Supprimer « ${program.name} » ?`, 'Tes séances passées restent dans ton historique.', () => onDelete(program))} />
+          </View>
+        ) : null}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: 12 + bottom, borderTopWidth: 1, borderTopColor: T.line }}>
-        <Text style={{ fontSize: 15, color: errors.length ? T.accent : T.ink, marginBottom: 10, textAlign: 'center' }}>{missing || (hasDist(draft) ? `Environ ${hm(totalDur(draft))}, selon ton allure` : `${durText(totalDur(draft))} au total`)}</Text>
-        <Pressable
-          accessibilityRole="button" accessibilityState={{ disabled: !!missing }} disabled={!!missing}
-          onPress={() => onSave(draft)}
-          style={({ pressed }) => ({ height: 52, borderRadius: 14, backgroundColor: missing ? T.line : T.accent, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}
-        >
-          <Text style={{ fontSize: 17, fontWeight: '700', color: missing ? T.mut : '#fff' }}>Enregistrer le programme</Text>
-        </Pressable>
-      </View>
+      <Footer
+        info={missing || (hasDist(draft) ? `Environ ${hm(totalDur(draft))}, selon ton allure` : `${durText(totalDur(draft))} au total`)}
+        alert={!!errors.length} title="Enregistrer le programme" disabled={!!missing} bottom={bottom} onPress={() => onSave(draft)}
+      />
+
+      {target ? (
+        <StepSheet
+          step={target.step} isNew={target.isNew} bottom={bottom} onClose={() => setTarget(null)}
+          onSave={(x) => edit(target, (l, k) => (target.isNew ? [...l, x as never] : put(l, k, x as never)))}
+          canUp={at > 0} canDown={at < siblings.length - 1}
+          onMove={(x, dir) => edit(target, (l, k) => swap(put(l, k, x as never), k, k + dir))}
+          onDelete={target.j === undefined || siblings.length > 1 ? () => confirmDelete('Supprimer cette étape ?', undefined, () => edit(target, drop)) : undefined}
+        />
+      ) : null}
     </View>
   );
 }
 
-const Panel = ({ on, children }: { on: boolean; children: React.ReactNode }) => (
-  <View style={{ marginHorizontal: -12, paddingHorizontal: 12, borderRadius: 16, backgroundColor: on ? T.band : 'transparent' }}>{children}</View>
-);
 const Times = ({ sign, label, disabled, onPress }: { sign: string; label: string; disabled: boolean; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={{ width: 44, height: 44, marginLeft: 6, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}>
     <Text style={{ fontSize: 22, fontWeight: '600', color: T.ink }}>{sign}</Text>
   </Pressable>
 );
-const Big = ({ title, onPress, color = T.ink }: { title: string; onPress: () => void; color?: string }) => (
-  <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: color, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+const Big = ({ title, label = title, onPress, color = T.ink }: { title: string; label?: string; onPress: () => void; color?: string }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 12, borderWidth: 1.5, borderColor: color, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
     <Text style={{ fontSize: 16, fontWeight: '700', color }}>{title}</Text>
   </Pressable>
 );

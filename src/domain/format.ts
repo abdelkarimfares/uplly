@@ -7,6 +7,11 @@ export function parseDist(t: string): number | undefined {
   const m = t.trim().match(/^(\d+(?:[.,]\d+)?)\s*(km|m|m[eè]tres?|kilom[eè]tres?)?$/i);
   return m ? Math.round(parseFloat(m[1].replace(',', '.')) * (/^k/i.test(m[2] ?? '') ? 1000 : 1)) : undefined;
 }
+/** Distance tapée dans un champ : sans unité, des kilomètres sous 100 (« 1,5 »), des mètres au-delà (« 400 ») */
+export const typedDist = (t: string) => {
+  const m = parseDist(t);
+  return m !== undefined && /^[\d\s.,]+$/.test(t) && parseFloat(t.replace(',', '.')) < 100 ? parseDist(`${t.trim()} km`) : m;
+};
 
 export function fmtDur(s: number) {
   s = Math.max(0, Math.round(s));

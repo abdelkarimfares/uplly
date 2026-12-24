@@ -2,7 +2,7 @@
 
 Les écrans redessinés, qui servent de maquette. Ceux qui restent ici ne sont pas encore branchés dans `src/ui/App.tsx`. Les calculs sont dans `src/domain/`.
 
-Déjà construit dans `src/ui/` : `screens/Programs.tsx` (liste des programmes), `screens/ProgramEditor.tsx` (créer ou modifier un programme), `theme.ts`, et les composants `Form`, `StepRow` et `Profile`. La maquette les importe de là.
+Déjà construit dans `src/ui/` : `screens/Programs.tsx` (liste des programmes), `screens/ProgramEditor.tsx` (créer ou modifier un programme), `theme.ts`, et les composants `Form`, `StepRow`, `StepSheet` et `Profile`. La maquette les importe de là.
 
 - `screens/Home.tsx` : accueil (calendrier vertical, résumé de la semaine, dernières séances)
 - `screens/Plan.tsx` : planifier, modifier ou supprimer une séance (programme, jour, heure, répétition)

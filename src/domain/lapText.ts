@@ -27,7 +27,8 @@ export function targetText(step: Step) {
   const note = x.note ? x.note[0].toLowerCase() + x.note.slice(1) : '';
   return [pace, note].filter(Boolean).join(', ');
 }
-export const stepText = (x: Step) => [x.meters ? fmtDist(x.meters) : durText(x.dur), targetText(x)].filter(Boolean).join(', ');
+export const sizeText = (x: Step) => (x.meters ? fmtDist(x.meters) : durText(x.dur));
+export const stepText = (x: Step) => [sizeText(x), targetText(x)].filter(Boolean).join(', ');
 
 export const toText = (blocks: Block[]) =>
   blocks
