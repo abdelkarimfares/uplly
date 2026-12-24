@@ -21,6 +21,12 @@ export const shortDay = (t: number) => new Date(t).toLocaleDateString('fr-FR', {
 export const hour = (t: number) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const dayMonth = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 
+/** Jour passé, en court : « Hier », « 11 déc. », ou « déc. 2025 » pour une autre année */
+export const shortPast = (t: number, now: number) =>
+  sameDay(t, now) || sameDay(t, addDays(now, -1)) ? cap(relDay(t, now))
+  : new Date(t).getFullYear() === new Date(now).getFullYear() ? dayMonth(t)
+  : new Date(t).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
+
 /** « aujourd'hui », « demain », sinon « samedi » ou « samedi 9 janvier » au-delà d'une semaine */
 export function relDay(t: number, now: number) {
   if (sameDay(t, now)) return 'aujourd’hui';

@@ -136,3 +136,17 @@ export function sameProgram(a: Program, b: Program) {
   const key = (p: Program) => { const c = cleanProgram(p); return JSON.stringify([c.name, c.goal, c.after, toText(c.blocks)]); };
   return key(a) === key(b);
 }
+
+/** L'essentiel d'une séance en une phrase, sans échauffement ni récupération : « 3 × 8 min à 5:45–5:55/km » */
+export function summary(p: Program) {
+  const rest = (x: Step) => ['wu', 'cd', 'rec', 'walk'].includes(x.kind);
+  const useful = p.blocks.filter((b) => (b.type === 'step' ? !rest(b) : b.steps.length));
+  const blocks = useful.length ? useful : p.blocks;
+  return blocks.map((b) => {
+    const work = b.type === 'step' ? [b] : b.steps.some((x) => !rest(x)) ? b.steps.filter((x) => !rest(x)) : b.steps;
+    const sizes = work.map(sizeText).join(' + ');
+    const text = b.type === 'step' ? `${KINDS[b.kind].label} ${sizes}` : `${b.times} × ${work.length > 1 ? `(${sizes})` : sizes}`;
+    const pace = blocks.length === 1 && work.length === 1 && work[0].paceMin ? targetText({ ...work[0], note: undefined }) : '';
+    return (pace ? `${text} à ${pace}` : text).replace(/(\d) (?=min|s\b|h\b|k?m\b|×)|× /g, (m) => m.replace(' ', '\u00a0')); // un nombre reste avec son unité
+  }).join(', ');
+}

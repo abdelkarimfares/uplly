@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Block, LapError, Program, Step, cleanProgram, durText, fromText, hasDist, hm, newStep, nextKind, sameProgram, toText, totalDur, uid } from '../../domain';
 import { Close, Footer, Input, Title } from '../components/Form';
-import StepRow, { Act, Rail, Tools } from '../components/StepRow';
+import StepRow, { Act, Rail, RepeatBox, RepeatHead, Tools } from '../components/StepRow';
 import StepSheet from '../components/StepSheet';
 import { GUTTER, T } from '../theme';
 
@@ -138,12 +138,11 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
               const times = (n: number) => setBlocks(put(blocks, i, { ...b, times: n }));
               const move = (to: number) => { setBlocks(swap(blocks, i, to)); setOptions(to); };
               return (
-                <View key={i} style={{ borderRadius: 16, backgroundColor: T.band, paddingHorizontal: 12, marginHorizontal: -12 }}>
-                  <Rail first={!i} mark={<View style={{ minWidth: 26, height: 24, paddingHorizontal: 4, borderRadius: 12, backgroundColor: T.ink, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 12, fontWeight: '700', color: '#fff' }}>×{b.times}</Text></View>}>
-                    <Text accessibilityLiveRegion="polite" style={{ flex: 1, fontSize: 16, fontWeight: '800', color: T.ink }}>Répéter {b.times} fois</Text>
+                <RepeatBox key={i}>
+                  <RepeatHead times={b.times} first={!i}>
                     <Times sign="−" label="Une répétition de moins" disabled={b.times <= 1} onPress={() => times(b.times - 1)} />
                     <Times sign="+" label="Une répétition de plus" disabled={b.times >= 99} onPress={() => times(b.times + 1)} />
-                  </Rail>
+                  </RepeatHead>
                   {b.steps.map((x, j) => <StepRow key={j} step={x} onPress={() => setTarget({ i, j, step: x })} />)}
                   <Rail minHeight={48}>
                     <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -162,7 +161,7 @@ export default function ProgramEditor({ program, bottom = 0, onSave, onDelete, o
                       </View>
                     </Rail>
                   ) : null}
-                </View>
+                </RepeatBox>
               );
             })}
             <Rail last dashed={!blocks.length} minHeight={72} mark={<View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: T.ink, alignItems: 'center', justifyContent: 'center' }}><View style={{ position: 'absolute', width: 10, height: 2, backgroundColor: T.ink }} /><View style={{ position: 'absolute', width: 2, height: 10, backgroundColor: T.ink }} /></View>}>
