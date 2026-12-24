@@ -46,7 +46,7 @@ export function sample(now: number) {
     const dist = steps.reduce((a, x) => a + x.dist, 0);
     return {
       id: `ex-${i}`, programId: id, programName: p.name, startedAt: at(now, -ago, ago % 3 ? 18 : 9, 12), steps, dist,
-      time: steps.reduce((a, x) => a + x.time, 0), kmSplits: [], track: outAndBack(ROUTES[i % ROUTES.length], dist),
+      time: steps.reduce((a, x) => a + x.time, 0), kmSplits: [], laps: [], track: outAndBack(ROUTES[i % ROUTES.length], dist),
     };
   });
   const planned: Planned[] = [

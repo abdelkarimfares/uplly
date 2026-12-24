@@ -18,6 +18,8 @@ export const seedFrom = (getItem: (key: string) => Promise<string | null>) => as
   await saveSettings(db, await read('allure.settings', DEFAULT_SETTINGS));
 
   // Mise à jour de l'app pendant une course
-  const run = await read<Omit<Run, 'sessionId'> | null>('allure.activeRun', null);
-  if (run) await beginRun(db, { ...run, sessionId: uid() }, 0);
+  // Les tours n'existaient pas encore
+  type OldRun = Omit<Run, 'sessionId' | 'laps' | 'lapStartSec' | 'lapStartDist'> & Partial<Run>;
+  const run = await read<OldRun | null>('allure.activeRun', null);
+  if (run) await beginRun(db, { laps: [], lapStartSec: 0, lapStartDist: 0, ...run, sessionId: uid() }, 0);
 };

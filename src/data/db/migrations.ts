@@ -131,6 +131,18 @@ export const MIGRATIONS: string[] = [
   ALTER TABLE program_steps ADD COLUMN distance_m REAL;
   ALTER TABLE active_run_steps ADD COLUMN distance_m REAL;
   `,
+  // Tours coupés à la main pendant la course
+  `
+  CREATE TABLE session_laps (
+    session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
+    position   INTEGER NOT NULL,
+    duration_s REAL NOT NULL,
+    distance_m REAL NOT NULL,
+    PRIMARY KEY (session_id, position)
+  ) WITHOUT ROWID;
+  ALTER TABLE active_run ADD COLUMN lap_started_s REAL NOT NULL DEFAULT 0;
+  ALTER TABLE active_run ADD COLUMN lap_started_m REAL NOT NULL DEFAULT 0;
+  `,
 ];
 
 // Migrations et données initiales sont validées ensemble : un arrêt en plein milieu

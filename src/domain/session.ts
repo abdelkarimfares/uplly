@@ -14,6 +14,9 @@ export type StepResult = {
   paceMax?: number;
 };
 
+/** Tour coupé à la main (bouton « Tour ») */
+export type Lap = { time: number; dist: number }; // s, m
+
 export type Session = {
   id: string;
   programId?: string;
@@ -23,6 +26,7 @@ export type Session = {
   dist: number; // m
   steps: StepResult[];
   kmSplits: number[]; // s par km
+  laps: Lap[]; // vide si aucun tour n'a été coupé
 };
 
 export type LatLon = [number, number];
@@ -50,7 +54,7 @@ export const lastRun = (sessions: Session[], programId: string) => sessions.find
 export const stepPace = (r: { time: number; dist: number }) => (r.dist > 20 ? r.time / (r.dist / 1000) : undefined);
 
 // 'in' dans la cible, 'fast' trop rapide, 'slow' trop lent
-export function verdict(pace: number | undefined, s: { paceMin?: number; paceMax?: number }) {
+export function verdict(pace: number | undefined, s: { paceMin?: number; paceMax?: number }): 'in' | 'fast' | 'slow' | null {
   if (!pace || !s.paceMin || !s.paceMax) return null;
   if (pace < s.paceMin - 2) return 'fast';
   if (pace > s.paceMax + 2) return 'slow';
@@ -87,3 +91,36 @@ export function bestThreshold(sessions: Session[], now: number) {
   const l = sessions.filter((x) => x.startedAt > addDays(now, -42)).map((x) => workPace(x, true)).filter((p): p is number => !!p);
   return l.length ? Math.min(...l) : undefined;
 }
+
+/** Tours à afficher : ceux coupés à la main, sinon un par kilomètre (le dernier, partiel) */
+export function lapsOf(s: Pick<Session, 'laps' | 'kmSplits' | 'dist'>): { laps: Lap[]; auto: boolean } {
+  if (s.laps.length) return { laps: s.laps, auto: false };
+  return {
+    auto: true,
+    laps: s.kmSplits.map((p, i) => {
+      const dist = i < s.kmSplits.length - 1 ? 1000 : Math.min(1000, s.dist - i * 1000);
+      return { time: (p * dist) / 1000, dist };
+    }),
+  };
+}
+
+/** Le tour le plus rapide, s'il y en a au moins deux d'assez longs pour comparer */
+export function bestLap(laps: Lap[]) {
+  let best = -1;
+  laps.forEach((l, i) => {
+    if (l.dist >= 100 && (best < 0 || l.time / l.dist < laps[best].time / laps[best].dist)) best = i;
+  });
+  return laps.filter((l) => l.dist >= 100).length >= 2 ? best : -1;
+}
+
+/** Longueur des barres des tours, de 0,4 (le plus lent) à 1 (le plus rapide) ; 0 sans allure */
+export function lapBars(laps: Lap[]) {
+  const p = laps.map(pace);
+  const known = p.filter((x): x is number => !!x);
+  const fast = Math.min(...known), slow = Math.max(...known);
+  return p.map((x) => (!x ? 0 : slow === fast ? 1 : 0.4 + (0.6 * (slow - x)) / (slow - fast)));
+}
+
+/** « Course 2 sur 3 » ; les récupérations ne sont pas numérotées */
+export const stepTitle = (s: { label: string; kind: Kind; rep?: number; of?: number }) =>
+  s.rep && s.kind !== 'rec' && s.kind !== 'walk' ? `${s.label} ${s.rep} sur ${s.of}` : s.label;

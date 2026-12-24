@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { RecordedSession, fmtDur, fmtKm, fmtPace, hour, pace, relDay, workPace } from '../../src/domain';
 import { GUTTER, T } from '../../src/ui/theme';
 import { Figure } from './Performance';
-import RunMap from './RunMap';
+import RunMap from '../../src/ui/components/RunMap';
 
 /** Une séance terminée, dans le fil de l'accueil */
 export default function Activity({ session: x, now, onPress }: { session: RecordedSession; now: number; onPress: () => void }) {
