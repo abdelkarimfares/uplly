@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Planned } from '../src/domain';
-import TabBar from './components/TabBar';
+import TabBar from '../src/ui/components/TabBar';
 import { sample } from './sample';
 import Home from './screens/Home';
 import Plan from './screens/Plan';
@@ -38,7 +38,7 @@ function Screens({ now, data }: { now: number; data: ReturnType<typeof sample> }
       ) : (
         <>
           <Home {...data} {...{ now, planned, programs }} onStart={soon} onOpenSession={soon} onHistory={soon} onOpenPlanned={(editing) => setPlan({ editing })} onPlan={() => setPlan({})} />
-          <TabBar tab="home" onTab={soon} onRun={soon} bottom={ins.bottom} />
+          <TabBar tab="home" onTab={soon} bottom={ins.bottom} />
         </>
       )}
     </View>

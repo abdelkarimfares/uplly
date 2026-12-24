@@ -10,7 +10,7 @@ export type ProgramsProps = {
   programs: Program[];
   sessions: Session[];
   now?: number;
-  bottom?: number; // marge du bas de l'écran
+  bottom?: number; // marge du bas de l'écran, pour le panneau (la liste s'arrête à la barre du bas)
   onEdit: (p: Program) => void;
   onNew: () => void;
 };
@@ -30,7 +30,7 @@ export default function Programs({ programs, sessions, now = Date.now(), bottom 
 
   return (
     <View style={{ flex: 1, backgroundColor: T.bg }}>
-      <ScrollView ref={list} onContentSizeChange={follow} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 16 + bottom }}>
+      <ScrollView ref={list} onContentSizeChange={follow} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: GUTTER, paddingTop: 6, paddingBottom: 16 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, marginBottom: 10 }}>
           <Text accessibilityRole="header" style={{ flex: 1, fontSize: 27, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5, color: T.ink }}>Programmes</Text>
           {programs.length ? (
