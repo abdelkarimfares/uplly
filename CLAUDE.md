@@ -80,7 +80,7 @@ Référence visuelle : `redesign/previews/`. Regarde ces images avant de dessine
 **Composants à réutiliser**, dans `src/ui/components/` :
 - `Form` (`Title`, `Choices`, `Input`, `Stepper`, `Close`, `Footer`)
 - `StepRow` (étape sur la ligne verticale, `Rail` pour la ligne, `Act` pour un lien d'action, `RepeatBox` et `RepeatHead` pour une répétition), `Sheet` (panneau qui monte du bas), `StepSheet` (ajouter ou régler une étape)
-- `TabBar` : la barre du bas. Elle tient la marge du bas de l'écran ; l'éditeur la recouvre
+- `TabBar` : la barre du bas. Elle tient la marge du bas de l'écran ; l'éditeur la recouvre. Icônes plates : tracés Material Symbols Rounded remplis, avec `react-native-svg`
 - `Profile` : le dessin d'une séance, pour l'accueil et la planification seulement. La liste des programmes montre `summary()`, le détail et l'éditeur la ligne verticale
 
 Encore dans `redesign/components/` :
