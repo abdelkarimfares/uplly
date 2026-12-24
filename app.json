@@ -2,6 +2,7 @@
   "expo": {
     "name": "Uplly",
     "slug": "uplly",
+    "scheme": "uplly",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,11 +11,29 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.allure.running",
       "infoPlist": {
-        "UIBackgroundModes": ["location", "audio"],
+        "UIBackgroundModes": [
+          "location",
+          "audio"
+        ],
         "NSLocationWhenInUseUsageDescription": "Uplly utilise ta position pour mesurer distance et allure pendant la course.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "Uplly continue à mesurer ta course quand l'écran est verrouillé.",
         "ITSAppUsesNonExemptEncryption": false
       }
+    },
+    "android": {
+      "package": "com.allure.running",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION"
+      ]
     },
     "plugins": [
       "expo-sharing",
@@ -23,7 +42,9 @@
         {
           "locationAlwaysAndWhenInUsePermission": "Uplly continue à mesurer ta course quand l'écran est verrouillé.",
           "locationWhenInUsePermission": "Uplly utilise ta position pour mesurer distance et allure pendant la course.",
-          "isIosBackgroundLocationEnabled": true
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       "@maplibre/maplibre-react-native"

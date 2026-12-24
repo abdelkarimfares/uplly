@@ -64,3 +64,19 @@ Le code est en React Native (Expo SDK 58) :
 L'architecture et les règles de la base sont décrites dans `CLAUDE.md`.
 
 Chaque modification envoyée sur `main` recompile l'app.
+
+### Lancer l'app sur Android (en local)
+
+L'iPhone reste compilé par l'action GitHub **Build iOS**. Pour développer sur ton PC, Android suffit. Il te faut Node 22, Android Studio (SDK et un émulateur, ou un téléphone en débogage USB) et le JDK 17.
+
+1. Une fois : indique où est le SDK, par exemple dans `~/.bashrc` :
+   ```bash
+   export ANDROID_HOME="$HOME/Android/Sdk"
+   export PATH="$PATH:$ANDROID_HOME/platform-tools"
+   ```
+2. `npm ci`
+3. `npm run android` : génère le dossier `android/`, compile, installe l'app sur l'émulateur ou le téléphone et lance Metro. Les modifications du code s'affichent tout de suite.
+
+Pour passer par Android Studio : `npm run android:prebuild`, ouvre le dossier `android/` dans Android Studio, puis lance `npx expo start` dans un terminal et appuie sur **Run**.
+
+Le dossier `android/` est généré depuis `app.json` et n'est pas versionné. Après un changement dans `app.json` ou un nouveau module natif, régénère-le : `npx expo prebuild --platform android --clean`.
